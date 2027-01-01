@@ -35,6 +35,7 @@ p{margin:0 0 16px;max-width:62ch}
 .dl a.exe:hover{background:var(--blue);color:#000}
 .dl a.exe span:last-child{font-family:var(--mono);font-size:15px;white-space:nowrap}
 .note{color:var(--dim);font-size:15px}
+code{font-family:var(--mono);color:var(--ink)}
 
 .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 20px;list-style:none;padding:0;margin:0 0 72px}
 .shots button{display:block;width:100%;text-align:left}
@@ -66,7 +67,8 @@ footer{border-top:1px solid var(--line);padding:24px 0 48px;color:var(--dim);fon
     <div class="dl">
       <h2>Run the real thing</h2>
       <a class="exe" href="singularity.exe" download><span>Download for Windows</span><span>exe, 83 KB</span></a>
-      <p class="note">Needs 64-bit Windows 10 or 11 and a CPU with AVX2. Runs fullscreen, Esc quits. The file is unsigned, so Windows may show a warning. You can also <a href="https://github.com/ptaQ79/singularity">build it from source</a>.</p>
+      <a class="exe" href="singularity-linux.tar.gz" download><span>Download for Linux</span><span>tar.gz, 55 KB</span></a>
+      <p class="note">Needs a 64-bit PC with AVX2 and Windows 10 or 11, or Linux with X11 or XWayland and OpenGL. Runs fullscreen, Esc quits. The Windows file is unsigned, so you may see a warning. On Linux, unpack the archive and run <code>./singularity</code>. You can also <a href="https://github.com/ptaQ79/singularity">build it from source</a>.</p>
     </div>
   </section>
 

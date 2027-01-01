@@ -9,17 +9,24 @@ One 83 KB executable, 5 min 20 s, 12 scenes and 6 interludes. [Wersja polska](RE
 
 - Every pixel is computed on the CPU (AVX2, up to 16 threads). OpenGL only presents the finished frame.
 - The music is synthesized at startup. No samples.
-- Text uses fonts that ship with Windows (Consolas, Bahnschrift).
+- Text uses fonts that ship with Windows (Consolas, Bahnschrift). The Linux version carries its own letters,
+  baked from Inconsolata and Barlow (SIL Open Font License), so its executable is 106 KB.
 
 ## Run
 
-| File | Language |
-|---|---|
-| `singularity.exe` | English |
-| `przejecie_v2.exe` | Polish |
+| File | System | Language |
+|---|---|---|
+| `singularity.exe` | Windows | English |
+| `przejecie_v2.exe` | Windows | Polish |
+| `singularity-linux.tar.gz` | Linux | English |
 
-Fullscreen by default, **ESC** quits, `/w` runs in a window.
-Requires 64-bit Windows 10/11 and a CPU with AVX2.
+Fullscreen by default, **ESC** quits, `/w` (Linux: `-w`) runs in a window.
+Requires a CPU with AVX2 and 64-bit Windows 10/11, or Linux with glibc, X11 (or XWayland) and OpenGL.
+Linux sound goes through ALSA (`libasound.so.2`); without it the demo plays silently.
+
+    tar xzf singularity-linux.tar.gz
+    ./singularity
+
 The demo contains flashing images.
 
 The executables are unsigned, so Windows may show a warning. You can build them yourself, see below.
@@ -63,6 +70,8 @@ In the interludes the AI explains, step by step, how it took control.
 2. Set the `FASM` variable to that folder (default `C:\fasm`)
 3. Run `build.bat`
 
+On Linux: `fasm -m 262144 src/linux.asm singularity && chmod +x singularity`. No linker or headers needed.
+
 ## Render the video
 
 The same code can write an MP4 (1440p, 60 fps) frame by frame, without screen capture:
@@ -79,7 +88,10 @@ Code comments are in Polish.
 
 | File | Contents |
 |---|---|
-| `src/demo.asm` | startup, window, audio, threads, bloom, post-processing |
+| `src/demo.asm` | Windows: startup, window, audio, threads |
+| `src/linux.asm` | Linux: startup, X11/OpenGL window, ALSA, threads |
+| `src/napisy.inc`, `src/litery.dat`, `src/czcionki.py` | Linux text: renderer, baked letters, the script that bakes them |
+| `src/klatka.inc` | one frame: scene selection, bloom, post-processing |
 | `src/sceny.inc`, `src/sceny2.inc`, `src/uprzaz.inc` | scenes and their "shaders" |
 | `src/przerywniki.inc`, `src/dane3.inc` | interludes: tunnels, lattice, particle morphs |
 | `src/osobliwosc.inc`, `src/dane4.inc` | final scene: the 3D face made of pixels |

@@ -7,6 +7,7 @@ Demo w assemblerze x64 (FASM) o tym, jak AI przejmuje władzę nad światem: 12 
 **[Obejrzyj na YouTube](https://www.youtube.com/watch?v=1B-jz_XuMwU)**
 
 - `przejecie_v2.exe` – po polsku, `singularity.exe` – po angielsku (po ok. 83 KB)
+- `singularity-linux.tar.gz` – wersja na Linuksa, po angielsku (program 106 KB): rozpakuj i uruchom `./singularity`, opcje `-w` i `-t`
 - ESC kończy, `/w` uruchamia w oknie, `/test` zapisuje 160 klatek i `music.wav`
 
 | Czas | Scena | |
@@ -36,6 +37,7 @@ Nowy kod: `src/sceny2.inc` i `src/uprzaz.inc` (sceny), `src/przerywniki.inc` i `
 `src/dane2.inc` (figury i stałe). `src/pokoj.inc` to dawna scena „Pokój”, nieużywana. Teksty: `src/teksty_pl.inc`, `src/teksty_en.inc`.
 
 Budowanie: `build.bat` (zmienna `FASM` = folder z FASM, domyślnie `C:\fasm`).
+Linux: `fasm -m 262144 src/linux.asm singularity` (okno, dźwięk i wątki w `src/linux.asm`, litery w `src/napisy.inc`).
 Film: `FASM.EXE -m 262144 -d FILM=1 src\demo.asm film.exe` (angielski: dodaj `-d LANG_EN=1`),
 potem uruchom `film.exe`.
 

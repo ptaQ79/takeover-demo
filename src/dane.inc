@@ -316,6 +316,7 @@ landRows:
   dw 0,360,-1,0,360,-1,0,360,-1
 
 ; --- okno / GL / dzwiek ---
+if ~ defined LINUX
 cls du 'przejecie',0
 fnCon du 'Consolas',0
 fnBah du 'Bahnschrift',0
@@ -329,8 +330,10 @@ pfd: dw 40,1
      dd 25h
      db 0,32,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
      dd 0,0,0
+end if
 align 4
 quad dd 0.0,1.0,-1.0,-1.0, 1.0,1.0,1.0,-1.0, 1.0,0.0,1.0,1.0, 0.0,0.0,-1.0,1.0
+if ~ defined LINUX
 noEco dd 1,1,0              ; PROCESS_POWER_THROTTLING: predkosc bez ograniczen
 wfx dw 1,2
     dd RATE,RATE*4
@@ -348,6 +351,7 @@ bmiT dd 40,W,-H
 bmiS dd 40,SCRW,-SCRH
      dw 1,32
      dd 0,0,0,0,0,0,0
+end if
 bmph db 'BM'
      dd W*H*4+54,0,54,40,W,-H
      dw 1,32
@@ -411,8 +415,10 @@ fonts rq 4
 dbg rq 1
 scrollSz rd 2
 sysinfo rb 64
+if ~ defined LINUX
 msg MSG
 rect RECT
+end if
 mmt rd 4
 align 64
 pf_row rd 16

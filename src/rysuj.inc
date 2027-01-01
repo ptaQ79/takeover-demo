@@ -146,6 +146,9 @@ blob:
   pop rdi rsi rbx
   ret
 
+if defined LINUX
+ include 'napisy.inc'
+else
 ; ------------------------------------------------------------
 ;  Tekst: GDI rysuje litery do osobnej warstwy, my ja dodajemy
 ; ------------------------------------------------------------
@@ -256,6 +259,8 @@ text_draw:
  .e:
   leave
   ret
+
+end if
 
 ; ------------------------------------------------------------
 ;  Mapa swiata 512x256 (float) z zakresow dlugosci geogr.
