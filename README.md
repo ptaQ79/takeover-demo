@@ -1,4 +1,4 @@
-# TAKEOVER
+# SINGULARITY
 
 A demoscene demo about AI taking over the world, written entirely in x64 assembly (FASM).
 One 83 KB executable, 5 min 20 s, 12 scenes and 6 interludes. [Wersja polska](README.pl.md)
