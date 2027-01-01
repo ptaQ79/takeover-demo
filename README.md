@@ -19,6 +19,7 @@ One 83 KB executable, 5 min 20 s, 12 scenes and 6 interludes. [Wersja polska](RE
 | `singularity.exe` | Windows | English |
 | `przejecie_v2.exe` | Windows | Polish |
 | `singularity-linux.tar.gz` | Linux | English |
+| `singularity64.prg`, `singularity64.d64` | Commodore 64 (PAL) | English |
 
 Fullscreen by default, **ESC** quits, `/w` (Linux: `-w`) runs in a window.
 Requires a CPU with AVX2 and 64-bit Windows 10/11, or Linux with glibc, X11 (or XWayland) and OpenGL.
@@ -28,6 +29,19 @@ Linux sound goes through ALSA (`libasound.so.2`); without it the demo plays sile
     ./singularity
 
 The demo contains flashing images.
+
+## Commodore 64
+
+![I am singularity, C64 version](img/c64.png)
+
+A separate demo on the same theme, written in 6502 assembly: 2 min 40 s in one 19 KB file.
+Rain of code, tunnel, 3D lattice, multiplexed sprites, raster bars, SID music.
+
+Open `singularity64.prg` in an emulator such as [VICE](https://vice-emu.sourceforge.io),
+or put the `.d64` on a real machine and type `LOAD"*",8,1` and `RUN`. It needs a PAL C64.
+Tested in VICE only, not yet on real hardware.
+
+Build: `src/c64/buduj.sh Barlow-Bold.ttf out.prg` (64tass, Python 3 with Pillow and NumPy).
 
 The executables are unsigned, so Windows may show a warning. You can build them yourself, see below.
 
@@ -102,6 +116,7 @@ Code comments are in Polish.
 | `src/makra.inc` | AVX2 macros |
 | `src/film.inc`, `src/filmdane.inc` | MP4 writer (Media Foundation) |
 | `src/teksty_en.inc`, `src/teksty_pl.inc` | texts |
+| `src/c64/` | the Commodore 64 version: engine, scenes, SID player, data generator, packer |
 | `src/pokoj.inc` | a dropped scene, not included in the build |
 
 ## Credits

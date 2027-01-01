@@ -8,6 +8,7 @@ Demo w assemblerze x64 (FASM) o tym, jak AI przejmuje władzę nad światem: 12 
 
 - `przejecie_v2.exe` – po polsku, `singularity.exe` – po angielsku (po ok. 83 KB)
 - `singularity-linux.tar.gz` – wersja na Linuksa, po angielsku (program 106 KB): rozpakuj i uruchom `./singularity`, opcje `-w` i `-t`
+- `singularity64.prg` i `singularity64.d64` – osobna wersja na Commodore 64 (PAL), 2:40, po angielsku; uruchom w emulatorze VICE albo z dyskietki: `LOAD"*",8,1` i `RUN`
 - ESC kończy, `/w` uruchamia w oknie, `/test` zapisuje 160 klatek i `music.wav`
 
 | Czas | Scena | |

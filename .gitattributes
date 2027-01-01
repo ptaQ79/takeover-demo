@@ -1,3 +1,6 @@
 * -text
 *.asm linguist-language=Assembly
 *.inc linguist-language=Assembly
+src/c64/*.sh text eol=lf
+*.prg binary
+*.d64 binary
