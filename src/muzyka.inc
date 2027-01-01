@@ -1,5 +1,5 @@
 ; ============================================================
-;  muzyka.inc - syntezator + sekwencer. 120 BPM, 140 taktow po 2 s
+;  muzyka.inc - syntezator + sekwencer. 120 BPM, 160 taktow po 2 s
 ;  Szyny: 0,1 muzyka L/P; 2,3 perkusja L/P; 4 wysylka na poglos;
 ;  5,6 echo L/P
 ; ============================================================
@@ -280,8 +280,8 @@ music_render:
   cmp ebx,SECS/2
   jb .bar
 
-  ; ostatnie "pstryk" wylaczanego kineskopu (278 s)
-  mov [stS],RATE*278
+  ; ostatnie "pstryk" wylaczanego kineskopu (294 s)
+  mov [stS],RATE*294
   F xmm0,0.8
   call kick
   PLAY iSnare,2500,55,0.25

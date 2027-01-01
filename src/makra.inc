@@ -30,6 +30,10 @@ U6 equ U+192
 U7 equ U+224
 U8 equ U+256
 U9 equ U+288
+U10 equ U+320
+U11 equ U+352
+U12 equ U+384
+U13 equ U+416
 
 macro SINT d,t              ; d = sin(2*pi*d)
 { vroundps t,d,0

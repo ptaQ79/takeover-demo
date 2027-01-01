@@ -238,6 +238,10 @@ text_draw:
   cmp [txtAny],0
   je .e
   invoke GdiFlush
+  cmp [txtDis],0
+  je @f
+  call text_dissolve
+ @@:
   mov rsi,[tbits]
   mov rdi,[buf]
   xor ecx,ecx

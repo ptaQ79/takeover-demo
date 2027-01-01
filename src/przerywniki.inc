@@ -488,7 +488,61 @@ sh_zgody:
 ; ============ powod 3: chaos -> krata =======================
 ; U0,U1 = sin,cos przechylu; U2 = kamera z; U3 = porzadek; U4,U5 = sin,cos
 ; odchylenia; U6 = promien pretow; U7 = rozrzut; U8 = puls pretow;
-; U9 = czerwien
+; U9 = czerwien; U10,U11 = kamera x,y; U12 = pochylenie; U13 = swiatlo wylotu
+; pozycja statku: lot wzdluz z, od 10 s coraz szybciej, ze zmianami pasa
+ship:
+  vmovss xmm0,[S]
+  vmovaps xmm1,xmm0
+  ADDF xmm1,-10.0
+  vxorps xmm2,xmm2,xmm2
+  vmaxss xmm1,xmm1,xmm2
+  vmulss xmm1,xmm1,xmm1
+  MULF xmm1,0.175
+  MULF xmm0,4.0
+  vaddss xmm8,xmm0,xmm1
+  SETU 2,xmm8
+  F xmm0,2.0
+  vmovss [shX_],xmm0
+  vmovss [shY_],xmm0
+  mov [shVx],0
+  mov [shVy],0
+  mov rdx,lanes
+ .l:
+  vmovss xmm1,[rdx]
+  vxorps xmm2,xmm2,xmm2
+  vcomiss xmm1,xmm2
+  jbe .e
+  vsubss xmm0,xmm8,xmm1
+  MULF xmm0,0.0625           ; zmiana pasa trwa 16 jednostek
+  ADDF xmm0,0.5
+  vmaxss xmm0,xmm0,xmm2
+  F xmm3,1.0
+  vminss xmm0,xmm0,xmm3
+  vsubss xmm4,xmm3,xmm0
+  vmulss xmm4,xmm4,xmm0      ; t(1-t)
+  MULF xmm4,0.375            ; pochodna po z
+  vaddss xmm5,xmm0,xmm0
+  F xmm3,3.0
+  vsubss xmm5,xmm3,xmm5
+  vmulss xmm0,xmm0,xmm0
+  vmulss xmm0,xmm0,xmm5
+  irp q, 4:shX_:shVx,8:shY_:shVy
+  {
+   match o:a:v, q
+   \{
+    vmulss xmm1,xmm0,[rdx+o]
+    vaddss xmm1,xmm1,[a]
+    vmovss [a],xmm1
+    vmulss xmm1,xmm4,[rdx+o]
+    vaddss xmm1,xmm1,[v]
+    vmovss [v],xmm1
+   \}
+  }
+  add rdx,12
+  jmp .l
+ .e:
+  ret
+
 scene_krata:
   push rbp
   mov rbp,rsp
@@ -517,10 +571,16 @@ scene_krata:
   vmulss xmm0,xmm8,xmm10
   MULF xmm0,0.7
   ADDF xmm0,0.25
-  vmovss xmm1,[S]            ; po ulozeniu krata powoli sie obraca
-  ADDF xmm1,-6.5
-  vmulss xmm1,xmm1,xmm9
-  MULF xmm1,0.13
+  vmovaps xmm11,xmm0
+  call ship                  ; przelot: pozycja, skret, przechyl
+  vmovss xmm0,[S]
+  MULF xmm0,0.31
+  call ssin
+  vmulss xmm0,xmm0,xmm9
+  MULF xmm0,0.35
+  vaddss xmm0,xmm0,xmm11
+  vmovss xmm1,[shVx]
+  MULF xmm1,-1.5
   vaddss xmm0,xmm0,xmm1
   call ssin
   SETU 0,xmm0
@@ -528,17 +588,28 @@ scene_krata:
   vmovss xmm0,[S]
   MULF xmm0,0.55
   call ssin
-  MULF xmm0,0.45
+  vmulss xmm1,xmm0,xmm10
+  MULF xmm1,0.37
+  MULF xmm0,0.08
+  vaddss xmm0,xmm0,xmm1
+  vmovss xmm1,[shVx]
+  MULF xmm1,0.9
+  vaddss xmm0,xmm0,xmm1
   call ssin
   SETU 4,xmm0
   SETU 5,xmm1
-  vmovss xmm0,[S]
-  MULF xmm0,4.0
-  SETU 2,xmm0
+  SETU 10,[shX_]
+  SETU 11,[shY_]
+  vmovss xmm0,[shVy]
+  MULF xmm0,0.8
+  SETU 12,xmm0
+  RAMP xmm0,-25.0,0.15
+  vmulss xmm0,xmm0,xmm0
+  SETU 13,xmm0
   vmovss xmm0,[Beat]
   ADDF xmm0,0.35
   SETU 8,xmm0
-  RAMP xmm0,-12.0,1.0
+  RAMP xmm0,-22.0,0.6
   SETU 9,xmm0
   mov [ca],2
   mov rax,sh_krata
@@ -550,7 +621,7 @@ scene_krata:
   vcomiss xmm0,[S]
   cmovb eax,ecx
   mov ecx,eax
-  F xmm0,12.5
+  F xmm0,22.8
   mov eax,0F03020h
   vcomiss xmm0,[S]
   cmova eax,ecx
@@ -682,8 +753,9 @@ sh_krata:
   vmulps ymm3,ymm0,[U0]
   vmulps ymm4,ymm1,[U1]
   vaddps ymm3,ymm3,ymm4
-  vmulps ymm4,ymm0,ymm0
-  vmulps ymm5,ymm1,ymm1
+  vaddps ymm3,ymm3,[U12]
+  vmulps ymm4,ymm2,ymm2
+  vmulps ymm5,ymm3,ymm3
   vaddps ymm4,ymm4,ymm5
   vaddps ymm4,ymm4,[c1]
   vsqrtps ymm4,ymm4
@@ -704,9 +776,9 @@ sh_krata:
   mov ecx,70
  .march:
   vmulps ymm0,ymm15,[L2]
-  vaddps ymm0,ymm0,[c2]
+  vaddps ymm0,ymm0,[U10]
   vmulps ymm1,ymm15,[L3]
-  vaddps ymm1,ymm1,[c2]
+  vaddps ymm1,ymm1,[U11]
   vmulps ymm2,ymm15,[L4]
   vaddps ymm2,ymm2,[U2]
   call sdf_krata
@@ -808,6 +880,20 @@ sh_krata:
   vaddps ymm0,ymm0,[c0015]
   vaddps ymm1,ymm1,[c0015]
   vaddps ymm2,ymm2,[c004]
+  ; swiatlo na koncu struktury
+  vmovaps ymm3,[c1]
+  vsubps ymm3,ymm3,[L4]
+  vaddps ymm3,ymm3,[c002]
+  vmovaps ymm4,[c003]
+  vdivps ymm4,ymm4,ymm3
+  vmulps ymm4,ymm4,[U13]
+  vmulps ymm5,ymm15,[cinv38]
+  vmulps ymm4,ymm4,ymm5
+  vaddps ymm0,ymm0,ymm4
+  vmulps ymm5,ymm4,[c04]
+  vaddps ymm1,ymm1,ymm5
+  vmulps ymm5,ymm4,[c03]
+  vaddps ymm2,ymm2,ymm5
   ENDSHADER
 
 ; ============ powod 5: organiczny tunel =====================

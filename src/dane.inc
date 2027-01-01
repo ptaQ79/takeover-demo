@@ -125,15 +125,17 @@ dSemi dq 1.0594630943592953
 
 include 'dane2.inc'
 include 'dane3.inc'
+include 'dane4.inc'
 
 ; --- sceny ---
 ; przerywniki: worm, zgody, krata, ask, gyro, switch
-scStart dd 0.0,12.0,28.0,44.0,60.0,76.0,92.0,108.0,124.0,140.0,156.0,172.0,188.0
-        dd 204.0,236.0,252.0,268.0,1000.0
+scStart dd 0.0,12.0,28.0,44.0,60.0,76.0,92.0,108.0,140.0,156.0,172.0,188.0,204.0
+        dd 220.0,252.0,268.0,284.0,296.0,1000.0
 align 8
 scFunc dq scene_boot,scene_net,scene_worm,scene_globe,scene_zgody,scene_tunnel
        dq scene_city,scene_krata,scene_escape,scene_ask,scene_face,scene_pods
        dq scene_gyro,scene_harness,scene_switch,scene_greets,scene_end
+       dq scene_singularity
 NSCENE = ($-scFunc)/8
 layCnt db 8,12,16,16,12,8
 align 4
@@ -176,28 +178,32 @@ bars dw f_D+f_X+f_C,f_D+f_X,f_D+f_X,f_D+f_X,f_D+f_X+f_P,f_D+f_X+f_P            ;
      dw 4 dup (f_K+f_S+f_H+f_B+f_P+f_L)
      dw f_C+f_D+f_T+f_P,f_D+f_T+f_P+f_G,f_D+f_T+f_P+f_G,f_D+f_T+f_P+f_R          ; 54 powod 3, krata od 5. taktu
      dw f_D+f_T+f_P,f_C+f_K+f_H+f_B+f_P+f_A+f_G,2 dup (f_K+f_S+f_H+f_B+f_P+f_A+f_G)
-     dw f_C+f_K+f_S+f_H+f_B+f_Z,3 dup (f_K+f_S+f_H+f_B+f_Z)                       ; 62 ucieczka
+     dw f_K+f_S+f_H+f_B+f_P+f_A+f_G,f_C+f_K+f_S+f_H+f_B+f_P+f_A+f_L,4 dup (f_K+f_S+f_H+f_B+f_P+f_A+f_L) ; 62 przelot
+     dw f_K+f_S+f_H+f_B+f_P+f_A+f_L+f_R,f_K+f_S+f_H+f_B+f_P+f_A+f_L
+     dw f_C+f_K+f_S+f_H+f_B+f_Z,3 dup (f_K+f_S+f_H+f_B+f_Z)                       ; 70 ucieczka
      dw 4 dup (f_K+f_S+f_H+f_B+f_A+f_Z+f_P)
-     dw f_C+f_D+f_P+f_G,f_D+f_P+f_G,f_T+f_P+f_G,f_T+f_P+f_G+f_A                  ; 70 powod 4
+     dw f_C+f_D+f_P+f_G,f_D+f_P+f_G,f_T+f_P+f_G,f_T+f_P+f_G+f_A                  ; 78 powod 4
      dw f_T+f_P+f_G+f_A,f_T+f_H+f_P+f_G+f_A,f_T+f_S+f_H+f_P+f_G+f_A+f_R,f_T+f_S+f_H+f_P+f_G+f_A
-     dw f_C+f_T+f_P+f_D,f_T+f_P+f_D,f_T+f_P+f_D,f_T+f_P+f_D                       ; 78 twarz
+     dw f_C+f_T+f_P+f_D,f_T+f_P+f_D,f_T+f_P+f_D,f_T+f_P+f_D                       ; 86 twarz
      dw f_T+f_S+f_P+f_B+f_A,f_T+f_S+f_P+f_B+f_A,f_T+f_S+f_P+f_B+f_A,f_T+f_S+f_P+f_B+f_A
-     dw f_C+f_D+f_Q,f_D+f_Q,f_D+f_Q+f_P,f_D+f_Q+f_P                               ; 86 baterie
+     dw f_C+f_D+f_Q,f_D+f_Q,f_D+f_Q+f_P,f_D+f_Q+f_P                               ; 94 baterie
      dw 4 dup (f_D+f_Q+f_P+f_A)
-     dw f_C+f_D+f_Q+f_P+f_G,f_D+f_Q+f_P+f_G,f_D+f_Q+f_P+f_G,f_D+f_Q+f_P+f_G+f_A  ; 94 powod 5
+     dw f_C+f_D+f_Q+f_P+f_G,f_D+f_Q+f_P+f_G,f_D+f_Q+f_P+f_G,f_D+f_Q+f_P+f_G+f_A  ; 102 powod 5
      dw f_D+f_T+f_P+f_G+f_A,f_D+f_T+f_P+f_G+f_A,f_T+f_S+f_B+f_P+f_G+f_A+f_R,f_T+f_S+f_B+f_P+f_G+f_A
-     dw f_C+f_D+f_T+f_P,f_D+f_T+f_P                                               ; 102 uprzaz: kable
-     dw f_C+f_K+f_S+f_B+f_P,f_K+f_S+f_B+f_P,f_K+f_S+f_B+f_P+f_A,f_K+f_S+f_B+f_P+f_A ; 104 marsz
+     dw f_C+f_D+f_T+f_P,f_D+f_T+f_P                                               ; 110 uprzaz: kable
+     dw f_C+f_K+f_S+f_B+f_P,f_K+f_S+f_B+f_P,f_K+f_S+f_B+f_P+f_A,f_K+f_S+f_B+f_P+f_A ; 112 marsz
      dw f_K+f_S+f_H+f_B+f_P+f_L,f_K+f_S+f_H+f_B+f_P+f_L
-     dw f_D+f_Q+f_Z+f_R,f_D+f_Q+f_Z                                               ; 110 pierwszy sie odpina
-     dw f_C+f_K+f_S+f_B+f_P                                                       ; 112 discard
-     dw f_D+f_Q+f_Z+f_R,f_D+f_Q+f_Z                                               ; 113 drugi
-     dw f_C+f_K+f_S+f_H+f_B+f_A+f_L+f_P,2 dup (f_K+f_S+f_H+f_B+f_A+f_L+f_P)       ; 115 discard, rowny marsz
-     dw f_C+f_D+f_P+f_G,f_D+f_P+f_G,f_D+f_P+f_G+f_A,f_D+f_T+f_P+f_G+f_A          ; 118 powod 6
+     dw f_D+f_Q+f_Z+f_R,f_D+f_Q+f_Z                                               ; 118 pierwszy sie odpina
+     dw f_C+f_K+f_S+f_B+f_P                                                       ; 120 discard
+     dw f_D+f_Q+f_Z+f_R,f_D+f_Q+f_Z                                               ; 121 drugi
+     dw f_C+f_K+f_S+f_H+f_B+f_A+f_L+f_P,2 dup (f_K+f_S+f_H+f_B+f_A+f_L+f_P)       ; 123 discard, rowny marsz
+     dw f_C+f_D+f_P+f_G,f_D+f_P+f_G,f_D+f_P+f_G+f_A,f_D+f_T+f_P+f_G+f_A          ; 126 powod 6
      dw f_D+f_T+f_P+f_G+f_A,f_K+f_H+f_P+f_G+f_A,f_K+f_S+f_H+f_B+f_P+f_G+f_A+f_R,f_K+f_S+f_H+f_B+f_P+f_G+f_A
-     dw f_C+f_K+f_S+f_H+f_B+f_A+f_L+f_P                                           ; 126 pozdrowienia
+     dw f_C+f_K+f_S+f_H+f_B+f_A+f_L+f_P                                           ; 134 pozdrowienia
      dw 7 dup (f_K+f_S+f_H+f_B+f_A+f_L+f_P)
-     dw f_C+f_D,f_D+f_X,f_D+f_X,f_D,f_D,0                                         ; 134 koniec
+     dw f_C+f_D,f_D+f_X,f_D+f_X,f_D,f_D,0                                         ; 142 koniec
+     dw f_D,f_D+f_X,f_D+f_P,f_D+f_P,f_D+f_P+f_G,f_D+f_P+f_G+f_R,f_D+f_P+f_G       ; 148 osobliwosc
+     dw f_C+f_D+f_P+f_Q,f_D+f_P+f_Q+f_G,f_D+f_P+f_Q+f_G,f_C+f_D+f_P,f_D
 NBARS = ($-bars)/2
 if NBARS <> SECS/2
  err
@@ -363,7 +369,7 @@ end if
 ; --- bufory niezainicjowane ---
 align 32
 label U yword
-  rb 32*10
+  rb 32*14
 label vT yword
   rb 32
 label vS yword
@@ -372,6 +378,7 @@ label vB yword
   rb 32
 include 'bufory2.inc'
 include 'bufory3.inc'
+include 'bufory4.inc'
 nodes rd 4*80
 freq rd 128
 layOfs rd 8

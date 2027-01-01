@@ -5,7 +5,7 @@
 ;
 ;  demo.exe        pelny ekran        ESC = wyjscie
 ;  demo.exe /w     w oknie
-;  demo.exe /test  zapis 140 klatek .bmp i music.wav do biezacego
+;  demo.exe /test  zapis 160 klatek .bmp i music.wav do biezacego
 ;                  katalogu, bez okna
 ; ============================================================
 format PE64 GUI 6.0
@@ -21,7 +21,7 @@ H = 540
 SW = W/4
 SH = H/4
 RATE = 44100
-SECS = 280
+SECS = 320
 NS = RATE*SECS
 NSA = NS+RATE*2             ; zapas
 
@@ -103,6 +103,7 @@ start:
   call gen_map
   call gen_circuit
   call morf_init
+  call face_init
   call music_render
   vzeroupper
  if defined FILM
@@ -186,7 +187,7 @@ start:
   jmp .loop
  .nomsg:
   call get_time
-  F xmm1,279.9
+  F xmm1,319.9
   vcomiss xmm0,xmm1
   jae .quit
   vmovss [T],xmm0
@@ -486,6 +487,7 @@ render_frame:
   mov [flash],0
   mov [glitch],0
   mov [bloomk],0.9
+  mov [txtDis],0
   cmp [scene],0
   je .nofl
   vmovss xmm0,[S]
@@ -816,6 +818,7 @@ include 'figury.inc'
 include 'sceny2.inc'
 include 'uprzaz.inc'
 include 'przerywniki.inc'
+include 'osobliwosc.inc'
 include 'muzyka.inc'
 if defined FILM
  include 'film.inc'
