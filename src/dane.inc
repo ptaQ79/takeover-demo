@@ -130,12 +130,12 @@ include 'dane4.inc'
 ; --- sceny ---
 ; przerywniki: worm, zgody, krata, ask, gyro, switch
 scStart dd 0.0,12.0,28.0,44.0,60.0,76.0,92.0,108.0,140.0,156.0,172.0,188.0,204.0
-        dd 220.0,252.0,268.0,284.0,296.0,1000.0
+        dd 220.0,252.0,268.0,284.0,308.0,1000.0
 align 8
 scFunc dq scene_boot,scene_net,scene_worm,scene_globe,scene_zgody,scene_tunnel
        dq scene_city,scene_krata,scene_escape,scene_ask,scene_face,scene_pods
-       dq scene_gyro,scene_harness,scene_switch,scene_greets,scene_end
-       dq scene_singularity
+       dq scene_gyro,scene_harness,scene_switch,scene_greets,scene_singularity
+       dq scene_end
 NSCENE = ($-scFunc)/8
 layCnt db 8,12,16,16,12,8
 align 4
@@ -201,9 +201,9 @@ bars dw f_D+f_X+f_C,f_D+f_X,f_D+f_X,f_D+f_X,f_D+f_X+f_P,f_D+f_X+f_P            ;
      dw f_D+f_T+f_P+f_G+f_A,f_K+f_H+f_P+f_G+f_A,f_K+f_S+f_H+f_B+f_P+f_G+f_A+f_R,f_K+f_S+f_H+f_B+f_P+f_G+f_A
      dw f_C+f_K+f_S+f_H+f_B+f_A+f_L+f_P                                           ; 134 pozdrowienia
      dw 7 dup (f_K+f_S+f_H+f_B+f_A+f_L+f_P)
-     dw f_C+f_D,f_D+f_X,f_D+f_X,f_D,f_D,0                                         ; 142 koniec
-     dw f_D,f_D+f_X,f_D+f_P,f_D+f_P,f_D+f_P+f_G,f_D+f_P+f_G+f_R,f_D+f_P+f_G       ; 148 osobliwosc
+     dw f_D,f_D+f_X,f_D+f_P,f_D+f_P,f_D+f_P+f_G,f_D+f_P+f_G+f_R,f_D+f_P+f_G       ; 142 osobliwosc
      dw f_C+f_D+f_P+f_Q,f_D+f_P+f_Q+f_G,f_D+f_P+f_Q+f_G,f_C+f_D+f_P,f_D
+     dw f_C+f_D,f_D+f_X,f_D+f_X,f_D,f_D,0                                         ; 154 koniec
 NBARS = ($-bars)/2
 if NBARS <> SECS/2
  err

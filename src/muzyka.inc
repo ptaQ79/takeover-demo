@@ -280,8 +280,8 @@ music_render:
   cmp ebx,SECS/2
   jb .bar
 
-  ; ostatnie "pstryk" wylaczanego kineskopu (294 s)
-  mov [stS],RATE*294
+  ; ostatnie "pstryk" wylaczanego kineskopu (318 s)
+  mov [stS],RATE*318
   F xmm0,0.8
   call kick
   PLAY iSnare,2500,55,0.25

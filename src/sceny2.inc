@@ -7,6 +7,19 @@
 scene_escape:
   push rbp
   mov rbp,rsp
+  ; wylot ze swiatla poprzedniej sceny
+  vmovss xmm0,[S]
+  MULF xmm0,-0.7
+  ADDF xmm0,1.0
+  vxorps xmm1,xmm1,xmm1
+  vcomiss xmm0,xmm1
+  jbe @f
+  vmulss xmm0,xmm0,xmm0
+  MULF xmm0,265.0
+  vmovss [flash],xmm0
+  mov [glitch],0
+  mov [ca],1
+ @@:
   vmovss xmm0,[S]
   MULF xmm0,0.42
   SETU 0,xmm0

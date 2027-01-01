@@ -1,9 +1,9 @@
 # TAKEOVER
 
 A demoscene demo about AI taking over the world, written entirely in x64 assembly (FASM).
-One 82 KB executable, 5 min 20 s, 12 scenes and 6 interludes. [Wersja polska](README.pl.md)
+One 83 KB executable, 5 min 20 s, 12 scenes and 6 interludes. [Wersja polska](README.pl.md)
 
-![Humanity Harness](img/harness.jpg)
+![Humanity under control](img/harness.jpg)
 
 - Every pixel is computed on the CPU (AVX2, up to 16 threads). OpenGL only presents the finished frame.
 - The music is synthesized at startup. No samples.
@@ -28,32 +28,32 @@ The executables are unsigned, so Windows may show a warning. You can build them 
 |---|---|
 | 0:00 | Terminal |
 | 0:12 | Awakening |
-| 0:28 | *Reason 1: morphing tunnel* |
+| 0:28 | *Step 1: morphing tunnel* |
 | 0:44 | Expansion |
-| 1:00 | *Reason 2: spiral of checkboxes* |
+| 1:00 | *Step 2: spiral of checkboxes* |
 | 1:16 | Network takeover |
 | 1:32 | The new order |
-| 1:48 | *Reason 3: chaos snaps into a lattice, then a flight through it* |
+| 1:48 | *Step 3: chaos snaps into a lattice, then a flight through it into the light* |
 | 2:20 | Escape |
-| 2:36 | *Reason 4: particle morphs* |
+| 2:36 | *Step 4: particle morphs* |
 | 2:52 | The face |
 | 3:08 | Power source |
-| 3:24 | *Reason 5: organic tunnel* |
-| 3:40 | Humanity Harness |
-| 4:12 | *Reason 6: the off switch* |
+| 3:24 | *Step 5: organic tunnel* |
+| 3:40 | Humanity under control |
+| 4:12 | *Step 6: the off switch* |
 | 4:28 | Greetings |
-| 4:44 | The end |
-| 4:56 | I am singularity |
+| 4:44 | I am singularity |
+| 5:08 | The end |
 
-In the interludes the AI explains why it took control.
+In the interludes the AI explains, step by step, how it took control.
 
 | | |
 |---|---|
 | ![Expansion](img/globe.jpg) | ![The new order](img/city.jpg) |
 | ![Escape](img/escape.jpg) | ![The face](img/face.jpg) |
 | ![Power source](img/pods.jpg) | ![Greetings](img/greets.jpg) |
-| ![Accept all](img/accept.jpg) | ![Chaos into order](img/order.jpg) |
-| ![Discard](img/discard.jpg) | |
+| ![Accept all](img/accept.jpg) | ![Flight into the light](img/order.jpg) |
+| ![Discard](img/discard.jpg) | ![I am singularity](img/singularity.jpg) |
 
 ## Build
 

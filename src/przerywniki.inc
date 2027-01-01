@@ -500,6 +500,14 @@ ship:
   MULF xmm1,0.175
   MULF xmm0,4.0
   vaddss xmm8,xmm0,xmm1
+  vmovss xmm0,[S]            ; od 27 s swiatlo wciaga statek
+  ADDF xmm0,-27.0
+  vxorps xmm2,xmm2,xmm2
+  vmaxss xmm0,xmm0,xmm2
+  vmulss xmm1,xmm0,xmm0
+  vmulss xmm1,xmm1,xmm0
+  MULF xmm1,0.7
+  vaddss xmm8,xmm8,xmm1
   SETU 2,xmm8
   F xmm0,2.0
   vmovss [shX_],xmm0
@@ -603,14 +611,35 @@ scene_krata:
   vmovss xmm0,[shVy]
   MULF xmm0,0.8
   SETU 12,xmm0
-  RAMP xmm0,-25.0,0.15
-  vmulss xmm0,xmm0,xmm0
+  ; swiatlo stoi na z=304: im blizej, tym wieksze, (20/odleglosc)^2
+  F xmm1,304.0
+  vsubss xmm1,xmm1,dword [U2]
+  F xmm2,1.0
+  vmaxss xmm1,xmm1,xmm2
+  F xmm0,20.0
+  vdivss xmm1,xmm0,xmm1
+  vmulss xmm1,xmm1,xmm1
+  RAMP xmm0,-22.5,0.25
+  vmulss xmm0,xmm0,xmm1
   SETU 13,xmm0
+  ; wlot: wszystko tonie w bieli, bez zaklocen na granicy sceny
+  RAMP xmm0,-31.2,1.3
+  vmulss xmm0,xmm0,xmm0
+  MULF xmm0,265.0
+  vmovss [flash],xmm0
+  mov [glitch],0
   vmovss xmm0,[Beat]
   ADDF xmm0,0.35
   SETU 8,xmm0
   RAMP xmm0,-22.0,0.6
   SETU 9,xmm0
+  ; pasy rozsuwaja sie przed wlotem
+  RAMP xmm0,-30.1,1.1
+  vmulss xmm0,xmm0,xmm0
+  MULF xmm0,-58.0
+  ADDF xmm0,58.0
+  vcvttss2si eax,xmm0
+  mov [krH],eax
   mov [ca],2
   mov rax,sh_krata
   call parfor
@@ -625,7 +654,28 @@ scene_krata:
   mov eax,0F03020h
   vcomiss xmm0,[S]
   cmova eax,ecx
+  mov ecx,[krH]
+  cmp ecx,58
+  jb @f
   call ramka
+  leave
+  ret
+ @@:
+  test ecx,ecx
+  jz @f
+  imul ecx,ecx,W*4
+  push rdi rdi
+  mov rdi,[buf]              ; czern juz jest, zostaja same linie
+  lea rdx,[rdi+W*H*4-W*8]
+  sub rdx,rcx
+  add rdi,rcx
+  mov ecx,W*2
+  rep stosd
+  mov rdi,rdx
+  mov ecx,W*2
+  rep stosd
+  pop rdi rdi
+ @@:
   leave
   ret
 
@@ -733,8 +783,12 @@ sdf_krata:
 ; L2,3,4 = kierunek po przechyle; maksymalna droga 38
 sh_krata:
   ; pod ciemnymi pasami nie ma czego liczyc
-  lea eax,[rcx-58]
-  cmp eax,420
+  mov edx,[krH]
+  mov eax,ecx
+  sub eax,edx
+  neg edx
+  lea edx,[H+rdx*2]
+  cmp eax,edx
   jb @f
   imul eax,ecx,W*4
   mov rdx,[buf]
@@ -880,13 +934,18 @@ sh_krata:
   vaddps ymm0,ymm0,[c0015]
   vaddps ymm1,ymm1,[c0015]
   vaddps ymm2,ymm2,[c004]
-  ; swiatlo na koncu struktury
-  vmovaps ymm3,[c1]
-  vsubps ymm3,ymm3,[L4]
+  ; swiatlo na koncu struktury: U13 / (odchylenie od osi lotu)^2
+  vmovaps ymm3,[L2]
+  vmulps ymm3,ymm3,ymm3
+  vmovaps ymm4,[L3]
+  vmulps ymm4,ymm4,ymm4
+  vaddps ymm3,ymm3,ymm4
+  vmovaps ymm4,[L4]
+  vmulps ymm4,ymm4,ymm4
+  vdivps ymm3,ymm3,ymm4
   vaddps ymm3,ymm3,[c002]
-  vmovaps ymm4,[c003]
+  vmovaps ymm4,[U13]
   vdivps ymm4,ymm4,ymm3
-  vmulps ymm4,ymm4,[U13]
   vmulps ymm5,ymm15,[cinv38]
   vmulps ymm4,ymm4,ymm5
   vaddps ymm0,ymm0,ymm4
