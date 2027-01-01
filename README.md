@@ -80,3 +80,7 @@ Code comments are in Polish.
 ## Credits
 
 Idea and direction: [ptaQ79](https://github.com/ptaQ79). Code, graphics and music: Claude (Anthropic).
+
+## License
+
+[MIT](LICENSE)

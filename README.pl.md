@@ -27,3 +27,5 @@ Nowy kod: `src/sceny2.inc` i `src/uprzaz.inc` (sceny), `src/figury.inc` (postaci
 Budowanie: `build.bat` (zmienna `FASM` = folder z FASM, domyślnie `C:\fasm`).
 Film: `FASM.EXE -m 262144 -d FILM=1 src\demo.asm film.exe` (angielski: dodaj `-d LANG_EN=1`),
 potem uruchom `film.exe`.
+
+Licencja: [MIT](LICENSE).
