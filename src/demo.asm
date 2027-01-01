@@ -5,7 +5,7 @@
 ;
 ;  demo.exe        pelny ekran        ESC = wyjscie
 ;  demo.exe /w     w oknie
-;  demo.exe /test  zapis 116 klatek .bmp i music.wav do biezacego
+;  demo.exe /test  zapis 140 klatek .bmp i music.wav do biezacego
 ;                  katalogu, bez okna
 ; ============================================================
 format PE64 GUI 6.0
@@ -21,7 +21,7 @@ H = 540
 SW = W/4
 SH = H/4
 RATE = 44100
-SECS = 232
+SECS = 280
 NS = RATE*SECS
 NSA = NS+RATE*2             ; zapas
 
@@ -186,7 +186,7 @@ start:
   jmp .loop
  .nomsg:
   call get_time
-  F xmm1,231.9
+  F xmm1,279.9
   vcomiss xmm0,xmm1
   jae .quit
   vmovss [T],xmm0

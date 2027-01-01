@@ -5,4 +5,4 @@ mZ rd 1
 mP rd 3
 dcD rd 1
 dcSide rd 1
-pts rd 3*NPT*6+4
+pts rd 3*NPT*NSH+4

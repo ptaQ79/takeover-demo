@@ -4,9 +4,9 @@
 ;   1 tunel o zmiennym przekroju, na koncu czlowiek
 ;   2 spirala pol "zaakceptuj", odhaczanych fala
 ;   3 chaos kul uklada sie w idealna krate (raymarching)
-;   4 morf czastek: strzalka -> serce -> pytajnik
+;   4 morf czastek: strzalka -> burger -> serce -> pytajnik -> oko
 ;   5 organiczny tunel: gyroid (raymarching)
-;   6 morf czastek: wylacznik -> oko
+;   6 morf czastek: wylacznik -> czlowiek -> wylacznik -> oko
 ; ============================================================
 
 ; d = log2(x), x > 0 (blad < 0.001); niszczy x,t
@@ -67,8 +67,9 @@ ramka:
 scene_worm:
   push rbp
   mov rbp,rsp
+  push rbx rbx
   ; zakrety gasna, gdy pojawia sie czlowiek
-  RAMP xmm8,-3.6,0.8
+  RAMP xmm8,-9.0,0.5
   F xmm9,1.0
   vsubss xmm9,xmm9,xmm8
   vmovss xmm0,[S]
@@ -88,12 +89,15 @@ scene_worm:
   vmovss xmm0,[S]
   MULF xmm0,0.8
   call ssin
-  MULF xmm0,0.10
+  vmovss xmm1,[S]            ; skret narasta
+  MULF xmm1,0.014
+  ADDF xmm1,0.06
+  vmulss xmm0,xmm0,xmm1
   SETU 2,xmm0
   vmovss xmm0,[S]
   vmulss xmm1,xmm0,xmm0
-  MULF xmm1,0.09
-  MULF xmm0,0.9
+  MULF xmm1,0.045
+  MULF xmm0,0.8
   vaddss xmm0,xmm0,xmm1
   SETU 3,xmm0
   vmovss xmm0,[S]
@@ -104,7 +108,7 @@ scene_worm:
   SETU 4,xmm0
   MULF xmm8,0.13
   SETU 5,xmm8
-  RAMP xmm0,-2.5,0.25
+  RAMP xmm0,-6.0,0.12
   vmulss xmm0,xmm0,xmm0
   ADDF xmm0,0.05
   SETU 6,xmm0
@@ -116,7 +120,7 @@ scene_worm:
   mov rax,sh_worm
   call parfor
   ; czlowiek w swietle
-  RAMP xmm0,-3.6,0.25
+  RAMP xmm0,-8.0,0.15
   vxorps xmm1,xmm1,xmm1
   vcomiss xmm0,xmm1
   jbe .nom
@@ -144,6 +148,46 @@ scene_worm:
   mov [segN],0
   mov rsi,poseA
   call figtab
+  ; przyczyna: od 12.5 s za pierwszym staja nastepni
+  mov ebx,4
+ .tlum:
+  vcvtsi2ss xmm0,xmm0,ebx
+  MULF xmm0,0.45
+  vmovss xmm1,[S]
+  ADDF xmm1,-12.0
+  vsubss xmm1,xmm1,xmm0
+  MULF xmm1,2.5
+  vxorps xmm0,xmm0,xmm0
+  vcomiss xmm1,xmm0
+  jbe .nt
+  F xmm0,1.0
+  vminss xmm1,xmm1,xmm0      ; nadchodzi z boku
+  F xmm2,1.6
+  vsubss xmm2,xmm2,xmm1
+  vcvtsi2ss xmm3,xmm3,ebx
+  vmulss xmm2,xmm2,xmm3
+  MULF xmm2,0.75
+  vmulss xmm2,xmm2,[figS]
+  vmovss [segDx],xmm2
+  irps s, 1.0 2.0
+  {
+   vmovss xmm0,[segDx]
+   if s eq 2.0
+    vxorps xmm0,xmm0,dqword [sgnm]
+   end if
+   vcvtsi2ss xmm1,xmm1,ebx
+   MULF xmm1,-0.05
+   vmulss xmm1,xmm1,[figS]
+   push qword [segDx]
+   push rax
+   mov eax,0100206h
+   call drawsegs
+   pop rax
+   pop qword [segDx]
+  }
+ .nt:
+  dec ebx
+  jnz .tlum
   vxorps xmm0,xmm0,xmm0
   vxorps xmm1,xmm1,xmm1
   mov eax,0100206h
@@ -151,6 +195,7 @@ scene_worm:
  .nom:
   mov eax,0C030F0h
   call ramka
+  mov rbx,[rbp-8]
   leave
   ret
 
@@ -261,26 +306,39 @@ sh_worm:
   ENDSHADER
 
 ; ============ powod 2: spirala zgod =========================
-; U0 = obrot, U3 = zblizenie, U4 = ile odhaczonych, U5 = czerwien
+; U0,U1 = srodek, U3 = zblizenie, U4 = ile odhaczonych, U5 = czerwien
 scene_zgody:
   push rbp
   mov rbp,rsp
   vmovss xmm0,[S]
-  MULF xmm0,0.02
-  SETU 0,xmm0
-  vmovss xmm0,[S]
   vmulss xmm1,xmm0,xmm0
-  MULF xmm1,0.10
-  MULF xmm0,0.7
+  MULF xmm1,0.05
+  MULF xmm0,0.55
   vaddss xmm0,xmm0,xmm1
   SETU 3,xmm0
-  RAMP xmm0,-1.0,0.25
+  RAMP xmm0,-1.0,0.092
   vmulss xmm0,xmm0,xmm0
   MULF xmm0,1.2
   ADDF xmm0,-0.1
   SETU 4,xmm0
-  RAMP xmm0,-6.0,1.2
+  RAMP xmm0,-12.4,1.2
   SETU 5,xmm0
+  ; srodek spirali wedruje, wraca na czas napisu
+  RAMP xmm8,-7.0,0.5
+  F xmm9,1.0
+  vsubss xmm8,xmm9,xmm8
+  vmovss xmm0,[S]
+  MULF xmm0,0.9
+  call ssin
+  vmulss xmm0,xmm0,xmm8
+  MULF xmm0,0.45
+  SETU 0,xmm0
+  vmovss xmm0,[S]
+  MULF xmm0,1.3
+  call ssin
+  vmulss xmm0,xmm0,xmm8
+  MULF xmm0,0.22
+  SETU 1,xmm0
   mov [ca],2
   mov rax,sh_zgody
   call parfor
@@ -309,6 +367,8 @@ macro SEGD d,ax,ay,bx,by,inv
 
 sh_zgody:
   SHADER
+  vsubps ymm0,ymm0,[U0]
+  vsubps ymm1,ymm1,[U1]
   vmulps ymm2,ymm0,ymm0
   vmulps ymm3,ymm1,ymm1
   vaddps ymm2,ymm2,ymm3
@@ -427,7 +487,8 @@ sh_zgody:
 
 ; ============ powod 3: chaos -> krata =======================
 ; U0,U1 = sin,cos przechylu; U2 = kamera z; U3 = porzadek; U4,U5 = sin,cos
-; odchylenia; U6 = promien pretow; U7 = rozrzut; U8 = puls pretow
+; odchylenia; U6 = promien pretow; U7 = rozrzut; U8 = puls pretow;
+; U9 = czerwien
 scene_krata:
   push rbp
   mov rbp,rsp
@@ -436,7 +497,7 @@ scene_krata:
   ADDF xmm0,0.4
   call ssin
   vmovaps xmm8,xmm0
-  RAMP xmm1,-3.2,0.55
+  RAMP xmm1,-6.5,0.2857
   ; gladkie przejscie, na koncu skok w takt
   vmulss xmm2,xmm1,xmm1
   F xmm3,3.0
@@ -456,6 +517,11 @@ scene_krata:
   vmulss xmm0,xmm8,xmm10
   MULF xmm0,0.7
   ADDF xmm0,0.25
+  vmovss xmm1,[S]            ; po ulozeniu krata powoli sie obraca
+  ADDF xmm1,-6.5
+  vmulss xmm1,xmm1,xmm9
+  MULF xmm1,0.13
+  vaddss xmm0,xmm0,xmm1
   call ssin
   SETU 0,xmm0
   SETU 1,xmm1
@@ -472,14 +538,22 @@ scene_krata:
   vmovss xmm0,[Beat]
   ADDF xmm0,0.35
   SETU 8,xmm0
+  RAMP xmm0,-12.0,1.0
+  SETU 9,xmm0
   mov [ca],2
   mov rax,sh_krata
   call parfor
   mov eax,0F0A040h
   mov ecx,040C0F0h
-  F xmm0,4.2
+  F xmm0,9.0
+  mov eax,0F0A040h
   vcomiss xmm0,[S]
   cmovb eax,ecx
+  mov ecx,eax
+  F xmm0,12.5
+  mov eax,0F03020h
+  vcomiss xmm0,[S]
+  cmova eax,ecx
   call ramka
   leave
   ret
@@ -710,6 +784,17 @@ sh_krata:
   vmulps ymm2,ymm1,[c09]
   vaddps ymm5,ymm5,ymm2
   vaddps ymm6,ymm6,ymm1
+  ; porzadek czerwienieje: R<-B, G<-G/4, B<-R/2
+  vmulps ymm1,ymm4,[c05]
+  vsubps ymm2,ymm6,ymm4
+  vmulps ymm2,ymm2,[U9]
+  vaddps ymm4,ymm4,ymm2
+  vsubps ymm2,ymm1,ymm6
+  vmulps ymm2,ymm2,[U9]
+  vaddps ymm6,ymm6,ymm2
+  vmulps ymm2,ymm5,[cm075]
+  vmulps ymm2,ymm2,[U9]
+  vaddps ymm5,ymm5,ymm2
   ; mgla
   vmulps ymm1,ymm15,[cinv38]
   vmovaps ymm2,[c1]
@@ -726,13 +811,17 @@ sh_krata:
   ENDSHADER
 
 ; ============ powod 5: organiczny tunel =====================
-; U0-2 = kamera, U3,U4 = odchylenie, U5 = grubosc scian, U6 = puls
+; U0-2 = kamera, U3,U4 = odchylenie, U5 = grubosc scian, U6 = puls,
+; U7 = chlod na poczatku
 ; d = srodek tunelu dla z (obroty): x = 1.2 sin(.05z), y = .9 sin(.037z+.2)
 scene_gyro:
   push rbp
   mov rbp,rsp
   vmovss xmm0,[S]
-  MULF xmm0,2.6
+  vmulss xmm1,xmm0,xmm0
+  MULF xmm1,0.06
+  MULF xmm0,1.9
+  vaddss xmm0,xmm0,xmm1
   ADDF xmm0,3.0
   vmovaps xmm8,xmm0
   SETU 2,xmm0
@@ -758,10 +847,18 @@ scene_gyro:
   vmovss xmm0,[Beat]
   ADDF xmm0,0.35
   SETU 6,xmm0
+  RAMP xmm0,-6.5,0.35
+  F xmm1,1.0
+  vsubss xmm0,xmm1,xmm0
+  SETU 7,xmm0
   mov [ca],3
   mov rax,sh_gyro
   call parfor
+  mov ecx,02080F0h
+  F xmm0,8.0
   mov eax,0F06020h
+  vcomiss xmm0,[S]
+  cmova eax,ecx
   call ramka
   leave
   ret
@@ -944,11 +1041,17 @@ sh_gyro:
   vaddps ymm1,ymm1,ymm4
   vmulps ymm4,ymm3,[c025]
   vaddps ymm2,ymm2,ymm4
+  ; zamiana R z B, dopoki jest spokojnie
+  vsubps ymm3,ymm2,ymm0
+  vmulps ymm3,ymm3,[U7]
+  vaddps ymm0,ymm0,ymm3
+  vsubps ymm2,ymm2,ymm3
   ENDSHADER
 
 ; ============ powody 4 i 6: morf czastek ====================
 ; ksztalty sa zadane wzorami, punkty losowane przy starcie
 NPT = 7000                   ; punktow w ksztalcie
+NSH = 8                      ; ksztaltow
 NRG = 1600                   ; punktow w pierscieniu
 
 ; xmm0,xmm1 = x,y (-1..1, y w gore), ecx = ksztalt -> eax = 1 wewnatrz
@@ -969,6 +1072,9 @@ ksztalt:
   cmp ecx,4
   jb .quest
   je .power
+  cmp ecx,6
+  je .burger
+  ja .man
   ; 5: oko
   vmulss xmm3,xmm0,xmm0
   F xmm4,1.0
@@ -987,6 +1093,51 @@ ksztalt:
   vcomiss xmm5,xmm7
   ja .yes
   INRANGE xmm5,0.0,0.012,.no
+  jmp .yes
+ .burger:
+  INRANGE xmm1,0.12,0.75,.meat
+  vmovaps xmm3,xmm0
+  MULF xmm3,1.1765
+  vmulss xmm3,xmm3,xmm3
+  vmovaps xmm4,xmm1
+  ADDF xmm4,-0.12
+  MULF xmm4,1.6667
+  vmulss xmm4,xmm4,xmm4
+  vaddss xmm3,xmm3,xmm4
+  F xmm7,1.0
+  vcomiss xmm3,xmm7
+  ja .no
+  jmp .yes
+ .meat:
+  INRANGE xmm1,-0.20,0.02,.bun
+  INRANGE xmm2,0.0,0.93,.no
+  jmp .yes
+ .bun:
+  INRANGE xmm1,-0.64,-0.30,.no
+  INRANGE xmm2,0.0,0.82,.no
+  jmp .yes
+ .man:
+  vmovaps xmm3,xmm1
+  ADDF xmm3,-0.70
+  vmulss xmm3,xmm3,xmm3
+  vmulss xmm4,xmm0,xmm0
+  vaddss xmm3,xmm3,xmm4
+  INRANGE xmm3,0.0,0.042,.torso
+  jmp .yes
+ .torso:
+  INRANGE xmm1,-0.12,0.44,.legs
+  INRANGE xmm2,0.0,0.25,.arms
+  jmp .yes
+ .arms:
+  INRANGE xmm2,0.0,0.44,.no
+  F xmm7,0.30
+  vcomiss xmm1,xmm7
+  ja .yes
+  INRANGE xmm2,0.31,0.44,.no
+  jmp .yes
+ .legs:
+  INRANGE xmm1,-0.95,-0.11,.no
+  INRANGE xmm2,0.035,0.24,.no
   jmp .yes
  .arrow:                     ; strzalka nawigacji
   INRANGE xmm1,-0.85,0.95,.no
@@ -1140,7 +1291,7 @@ morf_init:
   call .put
   jnz .p
   inc r13d
-  cmp r13d,6
+  cmp r13d,NSH
   jb .sh
   leave
   ret
@@ -1178,7 +1329,7 @@ morf:
   mov [rbp-16],rsi
   vmovss [rbp-8],xmm0
   ; tlo: z niebieskiego w czerwien
-  RAMP xmm1,-4.0,0.3
+  RAMP xmm1,-10.0,0.3
   vmaxss xmm0,xmm0,xmm1
   SETU 0,xmm0
   mov rax,sh_nebula
@@ -1204,7 +1355,7 @@ morf:
   call ssin
   vmovss [mS],xmm0
   vmovss [mC],xmm1
-  RAMP xmm0,-7.0,1.0
+  RAMP xmm0,-15.0,1.0
   vmulss xmm0,xmm0,xmm0
   MULF xmm0,6.0
   vmulss xmm0,xmm0,[rbp-8]
