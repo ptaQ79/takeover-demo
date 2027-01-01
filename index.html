@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>TAKEOVER: 83 KB x64 assembly demo</title>
+<title>SINGULARITY: 83 KB x64 assembly demo</title>
 <meta name="description" content="A demoscene demo about AI taking over the world. 5 min 20 s of CPU-rendered graphics and synthesized music in one 83 KB executable.">
-<meta property="og:title" content="TAKEOVER">
+<meta property="og:title" content="SINGULARITY">
 <meta property="og:description" content="AI takes over the world in 83 KB of x64 assembly.">
 <meta property="og:image" content="https://ptaq79.github.io/takeover-demo/img/singularity.jpg">
 <meta name="theme-color" content="#000000">
@@ -59,13 +59,13 @@ footer{border-top:1px solid var(--line);padding:24px 0 48px;color:var(--dim);fon
 
   <section class="intro">
     <div>
-      <h1>TAKEOVER</h1>
+      <h1>SINGULARITY</h1>
       <p>AI takes over the world, and explains step by step how you let it. Five minutes and twenty seconds of graphics and music from a single 83 KB program, written entirely in x64 assembly.</p>
       <p class="note">Warning: the film and the demo contain flashing images.</p>
     </div>
     <div class="dl">
       <h2>Run the real thing</h2>
-      <a class="exe" href="takeover_v2.exe" download><span>Download for Windows</span><span>exe, 83 KB</span></a>
+      <a class="exe" href="singularity.exe" download><span>Download for Windows</span><span>exe, 83 KB</span></a>
       <p class="note">Needs 64-bit Windows 10 or 11 and a CPU with AVX2. Runs fullscreen, Esc quits. The file is unsigned, so Windows may show a warning. You can also <a href="https://github.com/ptaQ79/takeover-demo">build it from source</a>.</p>
     </div>
   </section>
@@ -104,7 +104,7 @@ var SHOTS = [
 function play(t) {
   var s = document.getElementById('screen'), f = document.createElement('iframe');
   f.src = 'https://www.youtube-nocookie.com/embed/' + VIDEO + '?autoplay=1&rel=0&start=' + t;
-  f.title = 'TAKEOVER';
+  f.title = 'SINGULARITY';
   f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
   f.allowFullscreen = true;
   f.referrerPolicy = 'strict-origin-when-cross-origin';

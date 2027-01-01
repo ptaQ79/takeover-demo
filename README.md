@@ -15,7 +15,7 @@ One 83 KB executable, 5 min 20 s, 12 scenes and 6 interludes. [Wersja polska](RE
 
 | File | Language |
 |---|---|
-| `takeover_v2.exe` | English |
+| `singularity.exe` | English |
 | `przejecie_v2.exe` | Polish |
 
 Fullscreen by default, **ESC** quits, `/w` runs in a window.
