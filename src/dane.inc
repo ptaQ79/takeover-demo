@@ -124,13 +124,17 @@ dNote0 dq 0.000185392274
 dSemi dq 1.0594630943592953
 
 include 'dane2.inc'
+include 'dane3.inc'
 
 ; --- sceny ---
-scStart dd 0.0,12.0,28.0,44.0,60.0,76.0,92.0,108.0,124.0,148.0,164.0,1000.0
+; przerywniki: worm, zgody, krata, ask, gyro, switch
+scStart dd 0.0,12.0,28.0,36.0,52.0,60.0,76.0,92.0,100.0,116.0,124.0,140.0,156.0
+        dd 164.0,196.0,204.0,220.0,1000.0
 align 8
-scFunc dq scene_boot,scene_net,scene_globe,scene_tunnel
-       dq scene_city,scene_escape,scene_face,scene_pods
-       dq scene_harness,scene_greets,scene_end
+scFunc dq scene_boot,scene_net,scene_worm,scene_globe,scene_zgody,scene_tunnel
+       dq scene_city,scene_krata,scene_escape,scene_ask,scene_face,scene_pods
+       dq scene_gyro,scene_harness,scene_switch,scene_greets,scene_end
+NSCENE = ($-scFunc)/8
 layCnt db 8,12,16,16,12,8
 align 4
 ; miasta: szer., dl. geogr.; pierwsza jest Warszawa
@@ -160,27 +164,34 @@ end if
 bars dw f_D+f_X+f_C,f_D+f_X,f_D+f_X,f_D+f_X,f_D+f_X+f_P,f_D+f_X+f_P            ; 0 terminal
      dw f_C+f_P+f_D,f_P+f_A,f_P+f_A,f_P+f_A                                       ; 6 siec
      dw f_K+f_P+f_A,f_K+f_P+f_A,f_K+f_H+f_P+f_A,f_K+f_H+f_P+f_A
-     dw f_C+f_K+f_H+f_B+f_P,f_K+f_H+f_B+f_P,f_K+f_H+f_B+f_P,f_K+f_H+f_B+f_P       ; 14 globus
-     dw f_K+f_S+f_H+f_B+f_A,f_K+f_S+f_H+f_B+f_A,f_K+f_S+f_H+f_B+f_A+f_R,f_K+f_S+f_H+f_B+f_A
-     dw f_C+f_K+f_S+f_H+f_B+f_A+f_L                                               ; 22 tunel
+     dw f_C+f_D+f_P+f_G,f_D+f_P+f_G+f_A,f_K+f_P+f_G+f_A+f_R,f_K+f_P+f_G+f_A       ; 14 powod 1
+     dw f_C+f_K+f_H+f_B+f_P,f_K+f_H+f_B+f_P,f_K+f_H+f_B+f_P,f_K+f_H+f_B+f_P       ; 18 globus
+     dw f_K+f_S+f_H+f_B+f_A,f_K+f_S+f_H+f_B+f_A,f_K+f_S+f_H+f_B+f_A,f_K+f_S+f_H+f_B+f_A
+     dw f_C+f_T+f_P+f_G,f_T+f_P+f_G+f_A,f_T+f_H+f_P+f_G+f_A+f_R,f_T+f_S+f_H+f_P+f_A ; 26 powod 2
+     dw f_C+f_K+f_S+f_H+f_B+f_A+f_L                                               ; 30 tunel
      dw 7 dup (f_K+f_S+f_H+f_B+f_A+f_L)
-     dw f_C+f_K+f_H+f_B+f_P,f_K+f_H+f_B+f_P,f_K+f_S+f_H+f_B+f_P,f_K+f_S+f_H+f_B+f_P ; 30 miasto
-     dw 2 dup (f_K+f_S+f_H+f_B+f_P+f_L)
-     dw f_K+f_S+f_H+f_B+f_P+f_L+f_R,f_K+f_S+f_H+f_B+f_P+f_L
-     dw f_C+f_K+f_S+f_H+f_B+f_Z,3 dup (f_K+f_S+f_H+f_B+f_Z)                       ; 38 ucieczka
+     dw f_C+f_K+f_H+f_B+f_P,f_K+f_H+f_B+f_P,f_K+f_S+f_H+f_B+f_P,f_K+f_S+f_H+f_B+f_P ; 38 miasto
+     dw 4 dup (f_K+f_S+f_H+f_B+f_P+f_L)
+     dw f_C+f_D+f_T+f_P,f_D+f_T+f_P+f_R,f_C+f_K+f_H+f_B+f_P+f_A+f_G,f_K+f_S+f_H+f_B+f_P+f_A+f_G ; 46 powod 3
+     dw f_C+f_K+f_S+f_H+f_B+f_Z,3 dup (f_K+f_S+f_H+f_B+f_Z)                       ; 50 ucieczka
      dw 4 dup (f_K+f_S+f_H+f_B+f_A+f_Z+f_P)
-     dw f_C+f_T+f_P+f_D,f_T+f_P+f_D,f_T+f_P+f_D,f_T+f_P+f_D                       ; 46 twarz
+     dw f_C+f_D+f_P+f_G,f_D+f_P+f_G,f_T+f_P+f_G+f_A+f_R,f_T+f_P+f_G+f_A           ; 58 powod 4
+     dw f_C+f_T+f_P+f_D,f_T+f_P+f_D,f_T+f_P+f_D,f_T+f_P+f_D                       ; 62 twarz
      dw f_T+f_S+f_P+f_B+f_A,f_T+f_S+f_P+f_B+f_A,f_T+f_S+f_P+f_B+f_A,f_T+f_S+f_P+f_B+f_A
-     dw f_C+f_D+f_Q,f_D+f_Q,f_D+f_Q+f_P,f_D+f_Q+f_P                               ; 54 baterie
+     dw f_C+f_D+f_Q,f_D+f_Q,f_D+f_Q+f_P,f_D+f_Q+f_P                               ; 70 baterie
      dw 4 dup (f_D+f_Q+f_P+f_A)
-     dw f_C+f_D+f_T+f_P,f_D+f_T+f_P                                               ; 62 uprzaz: kable
-     dw f_C+f_K+f_S+f_B+f_P,f_K+f_S+f_B+f_P,f_K+f_S+f_B+f_P+f_A,f_K+f_S+f_B+f_P+f_A ; 64 marsz
-     dw f_K+f_S+f_H+f_B+f_P+f_L,f_K+f_S+f_H+f_B+f_P+f_L+f_R
-     dw f_D+f_Q+f_Z,f_D+f_Q+f_Z+f_R                                               ; 70 bunt
-     dw f_C+f_K+f_S+f_H+f_B+f_A+f_L+f_P,f_K+f_S+f_H+f_B+f_A+f_L+f_P               ; 72 naprawione
-     dw f_C+f_K+f_S+f_H+f_B+f_A+f_L+f_P                                           ; 74 pozdrowienia
+     dw f_C+f_D+f_Q+f_P+f_G,f_D+f_Q+f_P+f_G,f_D+f_T+f_P+f_G+f_A+f_R,f_D+f_T+f_P+f_G+f_A ; 78 powod 5
+     dw f_C+f_D+f_T+f_P,f_D+f_T+f_P                                               ; 82 uprzaz: kable
+     dw f_C+f_K+f_S+f_B+f_P,f_K+f_S+f_B+f_P,f_K+f_S+f_B+f_P+f_A,f_K+f_S+f_B+f_P+f_A ; 84 marsz
+     dw f_K+f_S+f_H+f_B+f_P+f_L,f_K+f_S+f_H+f_B+f_P+f_L
+     dw f_D+f_Q+f_Z+f_R,f_D+f_Q+f_Z                                               ; 90 pierwszy sie odpina
+     dw f_C+f_K+f_S+f_B+f_P                                                       ; 92 discard
+     dw f_D+f_Q+f_Z+f_R,f_D+f_Q+f_Z                                               ; 93 drugi
+     dw f_C+f_K+f_S+f_H+f_B+f_A+f_L+f_P,2 dup (f_K+f_S+f_H+f_B+f_A+f_L+f_P)       ; 95 discard, rowny marsz
+     dw f_C+f_D+f_P+f_G,f_D+f_P+f_G,f_D+f_T+f_P+f_G+f_A+f_R,f_D+f_T+f_P+f_G+f_A   ; 98 powod 6
+     dw f_C+f_K+f_S+f_H+f_B+f_A+f_L+f_P                                           ; 102 pozdrowienia
      dw 7 dup (f_K+f_S+f_H+f_B+f_A+f_L+f_P)
-     dw f_C+f_D,f_D+f_X,f_D+f_X,f_D,f_D,0                                         ; 82 koniec
+     dw f_C+f_D,f_D+f_X,f_D+f_X,f_D,f_D,0                                         ; 110 koniec
 NBARS = ($-bars)/2
 if NBARS <> SECS/2
  err
@@ -296,7 +307,7 @@ landRows:
 cls du 'przejecie',0
 fnCon du 'Consolas',0
 fnBah du 'Bahnschrift',0
-fname du 'f00.bmp',0
+fname du 'f000.bmp',0
 cname du 'crash.bin',0
 wname du 'music.wav',0
 sSwap db 'wglSwapIntervalEXT',0
@@ -308,6 +319,7 @@ pfd: dw 40,1
      dd 0,0,0
 align 4
 quad dd 0.0,1.0,-1.0,-1.0, 1.0,1.0,1.0,-1.0, 1.0,0.0,1.0,1.0, 0.0,0.0,-1.0,1.0
+noEco dd 1,1,0              ; PROCESS_POWER_THROTTLING: predkosc bez ograniczen
 wfx dw 1,2
     dd RATE,RATE*4
     dw 4,16,0
@@ -353,6 +365,7 @@ label vS yword
 label vB yword
   rb 32
 include 'bufory2.inc'
+include 'bufory3.inc'
 nodes rd 4*80
 freq rd 128
 layOfs rd 8

@@ -5,7 +5,7 @@
 ;
 ;  demo.exe        pelny ekran        ESC = wyjscie
 ;  demo.exe /w     w oknie
-;  demo.exe /test  zapis 88 klatek .bmp i music.wav do biezacego
+;  demo.exe /test  zapis 116 klatek .bmp i music.wav do biezacego
 ;                  katalogu, bez okna
 ; ============================================================
 format PE64 GUI 6.0
@@ -21,7 +21,7 @@ H = 540
 SW = W/4
 SH = H/4
 RATE = 44100
-SECS = 176
+SECS = 232
 NS = RATE*SECS
 NSA = NS+RATE*2             ; zapas
 
@@ -94,11 +94,15 @@ start:
   mov [aud],rcx
 
   invoke SetProcessDPIAware
+  ; bez tego Windows potrafi zepchnac demo na wolne rdzenie (12 fps)
+  invoke GetCurrentProcess
+  invoke SetProcessInformation,rax,4,noEco,12
   invoke QueryPerformanceFrequency,qpf
   call pool_init
   call text_init
   call gen_map
   call gen_circuit
+  call morf_init
   call music_render
   vzeroupper
  if defined FILM
@@ -182,7 +186,7 @@ start:
   jmp .loop
  .nomsg:
   call get_time
-  F xmm1,175.9
+  F xmm1,231.9
   vcomiss xmm0,xmm1
   jae .quit
   vmovss [T],xmm0
@@ -336,12 +340,14 @@ test_mode:
   mov dword [bmph+6],eax     ; czas klatki w us w polu "reserved"
   mov eax,[tIdx]
   mov ecx,10
+  mov ebx,4
+ .dg:
   xor edx,edx
   div ecx
-  add eax,'0'
   add edx,'0'
-  mov [fname+2],ax
-  mov [fname+4],dx
+  mov [fname+rbx+2],dx
+  sub ebx,2
+  jns .dg
   invoke CreateFileW,fname,40000000h,0,0,2,80h,0
   mov rbx,rax
   invoke WriteFile,rbx,bmph,54,written,0
@@ -440,7 +446,7 @@ render_frame:
   vcomiss xmm0,[scStart+rcx*4+4]
   jb .found
   inc ecx
-  cmp ecx,10
+  cmp ecx,NSCENE-1
   jb .find
  .found:
   mov [scene],ecx
@@ -809,6 +815,7 @@ include 'sceny.inc'
 include 'figury.inc'
 include 'sceny2.inc'
 include 'uprzaz.inc'
+include 'przerywniki.inc'
 include 'muzyka.inc'
 if defined FILM
  include 'film.inc'
@@ -837,6 +844,7 @@ end if
     CreateSemaphoreW,'CreateSemaphoreW',ReleaseSemaphore,'ReleaseSemaphore',\
     CreateThread,'CreateThread',WaitForSingleObject,'WaitForSingleObject',\
     CreateFileW,'CreateFileW',WriteFile,'WriteFile',CloseHandle,'CloseHandle',\
+    GetCurrentProcess,'GetCurrentProcess',SetProcessInformation,'SetProcessInformation',\
     SetUnhandledExceptionFilter,'SetUnhandledExceptionFilter'
   import user32,MessageBoxW,'MessageBoxW',SetProcessDPIAware,'SetProcessDPIAware',\
     LoadCursorW,'LoadCursorW',RegisterClassExW,'RegisterClassExW',\

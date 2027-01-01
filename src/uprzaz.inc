@@ -150,30 +150,256 @@ macro RAMP d,t0,k
   F xmm7,1.0
   vminss d,d,xmm7 }
 
-; U0 = otwarcie oka, U1 = spojrzenie (x), U2 = tasma, U3 = reflektor
+DC1 equ 20.0                 ; chwile odrzucenia (sekundy sceny)
+DC2 equ 26.0
+
+; celownik wokol buntownika, potem rozpad na piksele wciagane w oko
+discard:
+  push rbp
+  mov rbp,rsp
+  push rbx rsi r12 r13
+  cmp [reb],0
+  je .e
+  vmovss xmm0,[dcSide]
+  MULF xmm0,150.0
+  ADDF xmm0,480.0
+  vmovss [hipX],xmm0
+  mov [hipY],450.0
+  mov [figS],210.0
+  ; --- celownik: zaciska sie przez ostatnie 1.5 s ---
+  vmovss xmm0,[dcD]
+  ADDF xmm0,1.5
+  vxorps xmm1,xmm1,xmm1
+  vcomiss xmm0,xmm1
+  jb .e
+  F xmm1,1.9
+  vcomiss xmm0,xmm1
+  ja .nob
+  MULF xmm0,-3.0
+  ADDF xmm0,1.0
+  vxorps xmm1,xmm1,xmm1
+  vmaxss xmm8,xmm0,xmm1
+  MULF xmm8,60.0             ; odsuniecie
+  irp sx, -1.0,1.0
+  {
+   irp sy, -1.0,1.0
+   \{
+    vmovaps xmm9,xmm8
+    ADDF xmm9,70.0
+    MULF xmm9,sx
+    vaddss xmm9,xmm9,[hipX]
+    vmovaps xmm10,xmm8
+    ADDF xmm10,116.0
+    MULF xmm10,sy
+    ADDF xmm10,347.0
+    irp k, 0.0,1.0,2.0
+    \\{
+     F xmm11,k
+     vaddss xmm11,xmm11,xmm9
+     F xmm12,k
+     vaddss xmm12,xmm12,xmm10
+     vmovaps xmm0,xmm11
+     vmovaps xmm1,xmm12
+     F xmm2,-26.0
+     MULF xmm2,sx
+     vaddss xmm2,xmm2,xmm0
+     vmovaps xmm3,xmm1
+     mov eax,0FFF0E0h
+     call line
+     vmovaps xmm0,xmm11
+     vmovaps xmm1,xmm12
+     vmovaps xmm2,xmm0
+     F xmm3,-26.0
+     MULF xmm3,sy
+     vaddss xmm3,xmm3,xmm1
+     mov eax,0FFF0E0h
+     call line
+    \\}
+   \}
+  }
+ .nob:
+  ; --- rozpad ---
+  vmovss xmm0,[dcD]
+  vxorps xmm1,xmm1,xmm1
+  vcomiss xmm0,xmm1
+  jb .e
+  mov [segN],0
+  mov rsi,poseB
+  call figtab
+  mov rsi,segs
+  xor r12d,r12d              ; odcinek
+  xor ebx,ebx                ; numer piksela
+ .seg:
+  cmp r12d,[segN]
+  jae .e
+  ; liczba pikseli z pola odcinka
+  vmovss xmm0,[rsi+8]
+  vsubss xmm0,xmm0,[rsi]
+  vmulss xmm0,xmm0,xmm0
+  vmovss xmm1,[rsi+12]
+  vsubss xmm1,xmm1,[rsi+4]
+  vmulss xmm1,xmm1,xmm1
+  vaddss xmm0,xmm0,xmm1
+  vsqrtss xmm0,xmm0,xmm0
+  vaddss xmm0,xmm0,[rsi+16]
+  vaddss xmm0,xmm0,[rsi+16]
+  vmulss xmm0,xmm0,[rsi+16]
+  MULF xmm0,0.35
+  ADDF xmm0,8.0
+  vcvttss2si r13d,xmm0
+ .pix:
+  mov edx,11
+  call frnd
+  vmovss xmm8,[rsi+8]
+  vsubss xmm8,xmm8,[rsi]
+  vmulss xmm8,xmm8,xmm0
+  vaddss xmm8,xmm8,[rsi]
+  vmovss xmm9,[rsi+12]
+  vsubss xmm9,xmm9,[rsi+4]
+  vmulss xmm9,xmm9,xmm0
+  vaddss xmm9,xmm9,[rsi+4]
+  mov edx,12
+  call frnd
+  ADDF xmm0,-0.5
+  vaddss xmm0,xmm0,xmm0
+  vmulss xmm0,xmm0,[rsi+16]
+  vaddss xmm8,xmm8,xmm0
+  mov edx,13
+  call frnd
+  ADDF xmm0,-0.5
+  vaddss xmm0,xmm0,xmm0
+  vmulss xmm0,xmm0,[rsi+16]
+  vaddss xmm9,xmm9,xmm0
+  ; od glowy w dol, z odrobina losu
+  vmovaps xmm10,xmm9
+  ADDF xmm10,-240.0
+  MULF xmm10,-0.0024
+  mov edx,14
+  call frnd
+  vmovaps xmm11,xmm0
+  MULF xmm0,-0.25
+  vaddss xmm10,xmm10,xmm0
+  vaddss xmm10,xmm10,[dcD]
+  MULF xmm10,1.5
+  vxorps xmm0,xmm0,xmm0
+  vmaxss xmm10,xmm10,xmm0    ; postep lotu
+  F xmm0,1.0
+  vcomiss xmm10,xmm0
+  jae .np
+  vmulss xmm10,xmm10,xmm10
+  ; do zrenicy, po luku
+  F xmm0,1.0
+  vsubss xmm0,xmm0,xmm10
+  vmulss xmm0,xmm0,xmm10
+  vmovaps xmm1,xmm11
+  ADDF xmm1,-0.5
+  vmulss xmm0,xmm0,xmm1
+  MULF xmm0,420.0
+  F xmm1,480.0
+  vsubss xmm1,xmm1,xmm8
+  vmulss xmm1,xmm1,xmm10
+  vaddss xmm8,xmm8,xmm1
+  vaddss xmm8,xmm8,xmm0
+  F xmm1,85.0
+  vsubss xmm1,xmm1,xmm9
+  vmulss xmm1,xmm1,xmm10
+  vaddss xmm9,xmm9,xmm1
+  vcvttss2si r8d,xmm8
+  vcvttss2si r9d,xmm9
+  and r8d,-4                 ; siatka pikseli
+  and r9d,-4
+  cmp r8d,W-4
+  jae .np
+  cmp r9d,H-4
+  jae .np
+  ; bialy -> pomarancz -> czerwien
+  vmovaps xmm0,xmm11
+  MULF xmm0,0.5
+  ADDF xmm0,0.5
+  vmulss xmm0,xmm0,xmm0
+  MULF xmm0,255.0
+  vcvttss2si eax,xmm0        ; R
+  F xmm1,0.85
+  vsubss xmm1,xmm1,xmm10
+  vxorps xmm2,xmm2,xmm2
+  vmaxss xmm1,xmm1,xmm2
+  vmulss xmm0,xmm0,xmm1
+  vcvttss2si ecx,xmm0        ; G
+  vmulss xmm0,xmm0,xmm1
+  vcvttss2si edx,xmm0        ; B
+  shl eax,16
+  shl ecx,8
+  or eax,ecx
+  or eax,edx
+  vmovd xmm0,eax
+  vpshufd xmm0,xmm0,0
+  imul r9d,r9d,W*4
+  mov rdx,[buf]
+  add rdx,r9
+  lea rdx,[rdx+r8*4]
+  vmovdqu [rdx],xmm0
+  vmovdqu [rdx+W*4],xmm0
+  vmovdqu [rdx+W*8],xmm0
+  vmovq [rdx+W*12],xmm0
+ .np:
+  inc ebx
+  dec r13d
+  jnz .pix
+  add rsi,20
+  inc r12d
+  jmp .seg
+ .e:
+  pop r13 r12 rsi rbx
+  leave
+  ret
+
+; U0 = otwarcie oka, U1 = spojrzenie (x), U2 = tasma, U3 = reflektor,
+; U4 = strona reflektora
 scene_harness:
   push rbp
   mov rbp,rsp
   RAMP xmm0,-3.2,1.4
   vmovss [hUp],xmm0
   MULF xmm0,0.20
-  ; mrugniecie przy naprawianiu
+  ; mrugniecie przy kazdym odrzuceniu
   vmovss xmm1,[S]
-  ADDF xmm1,-20.0
+  vmovaps xmm2,xmm1
+  ADDF xmm1,-DC1
+  ADDF xmm2,-DC2
   vandps xmm1,xmm1,dqword [absm]
+  vandps xmm2,xmm2,dqword [absm]
+  vminss xmm1,xmm1,xmm2
   MULF xmm1,9.0
   F xmm2,1.0
   vminss xmm1,xmm1,xmm2
   vmulss xmm0,xmm0,xmm1
   SETU 0,xmm0
-  ; buntownik: 15.5 - 20 s
+  ; dwaj buntownicy: pierwszy z lewej, drugi z prawej
   RAMP xmm0,-15.5,3.0
-  RAMP xmm1,-20.0,6.0
+  RAMP xmm1,-21.0,2.0
   vsubss xmm0,xmm0,xmm1
+  vmovss xmm1,[S]
+  ADDF xmm1,-DC1
+  F xmm2,-1.0
+  F xmm3,21.8
+  vcomiss xmm3,[S]
+  ja @f
+  RAMP xmm0,-22.0,3.0
+  RAMP xmm1,-27.0,2.0
+  vsubss xmm0,xmm0,xmm1
+  vmovss xmm1,[S]
+  ADDF xmm1,-DC2
+  F xmm2,1.0
+ @@:
   vmovss [reb],xmm0
+  vmovss [dcD],xmm1          ; czas od odrzucenia
+  vmovss [dcSide],xmm2
   SETU 3,xmm0
-  vmovaps xmm8,xmm0
-  MULF xmm8,-0.10
+  vmulss xmm8,xmm0,xmm2
+  MULF xmm8,0.10
+  vmovaps xmm0,xmm2
+  MULF xmm0,0.5547
+  SETU 4,xmm0
   vmovss xmm0,[S]
   MULF xmm0,0.8
   call ssin
@@ -205,12 +431,17 @@ scene_harness:
   mov [wrA+8],eax
   mov eax,[wrY+4]
   mov [wrA+12],eax
-  ; poza buntownika: szarpie sie nierowno
-  vmovss xmm0,[S]
+  ; poza buntownika: szarpie sie nierowno, zastyga przy odrzuceniu
+  vmovss xmm9,[S]
+  vmovss xmm1,[dcD]
+  vxorps xmm0,xmm0,xmm0
+  vmaxss xmm1,xmm1,xmm0
+  vsubss xmm9,xmm9,xmm1
+  vmovaps xmm0,xmm9
   MULF xmm0,17.0
   call ssin
   vmovaps xmm8,xmm0
-  vmovss xmm0,[S]
+  vmovaps xmm0,xmm9
   MULF xmm0,11.0
   call ssin
   vandps xmm1,xmm0,dqword [absm]
@@ -259,21 +490,39 @@ scene_harness:
   vmovss [hipY],xmm0
   mov eax,[rowP]
   mov [cabP],eax
-  ; czy to ten jeden?
+  ; r15d: 0 = posluszny, 1 = szarpie sie, 2 = odrzucony
   xor r15d,r15d
   test r12d,r12d
-  jnz @f
+  jnz .st
   cmp r13d,-1
-  jne @f
-  cmp [reb],0
-  je @f
+  je .one
+  cmp r13d,1
+  jne .st
+  RAMP xmm0,-22.0,3.0
+  RAMP xmm2,-DC2,0.8
+  vmovss xmm1,[S]
+  ADDF xmm1,-DC2
+  jmp .two
+ .one:
+  RAMP xmm0,-15.5,3.0
+  RAMP xmm2,-DC1,0.8
+  vmovss xmm1,[S]
+  ADDF xmm1,-DC1
+ .two:
+  vxorps xmm3,xmm3,xmm3
+  vcomiss xmm0,xmm3
+  jbe .st
   inc r15d
-  F xmm0,1.0
-  vmovss xmm1,[reb]
-  MULF xmm1,0.45
-  vsubss xmm0,xmm0,xmm1
-  vmovss [cabP],xmm0         ; kable zerwane
+  vcomiss xmm1,xmm3
+  jb @f
+  inc r15d
  @@:
+  MULF xmm0,-0.45            ; kable zerwane, potem wciagane
+  MULF xmm2,-0.33
+  vaddss xmm0,xmm0,xmm2
+  ADDF xmm0,1.0
+  vmovss [cabP],xmm0
+ .st:
   ; kable
   mov ebx,[rowCab+r12*4]
   vmovss xmm2,[wrA]
@@ -288,6 +537,8 @@ scene_harness:
   F xmm3,-0.97
   mov eax,ebx
   call cable
+  cmp r15d,2
+  je .nop
   ; sylwetka
   mov [segN],0
   mov rsi,poseA
@@ -381,9 +632,9 @@ scene_harness:
   jle .col
   dec r12d
   jns .row
-  ; blysk "naprawy"
-  vmovss xmm0,[S]
-  ADDF xmm0,-20.0
+  call discard
+  ; blysk odrzucenia
+  vmovss xmm0,[dcD]
   vxorps xmm1,xmm1,xmm1
   vcomiss xmm0,xmm1
   jb .e
@@ -507,11 +758,11 @@ sh_harness:
   ; --- reflektor na buntownika ---
   vmovaps ymm3,[L0]
   vmovaps ymm4,[L3]
-  vmulps ymm5,ymm3,[cspx]
+  vmulps ymm5,ymm3,[U4]
   vmulps ymm6,ymm4,[cspy]
   vaddps ymm5,ymm5,ymm6      ; wzdluz
   vmulps ymm6,ymm3,[cspy]
-  vmulps ymm7,ymm4,[cspx]
+  vmulps ymm7,ymm4,[U4]
   vsubps ymm6,ymm6,ymm7
   vandps ymm6,ymm6,[absm]
   vmaxps ymm5,ymm5,[c0]

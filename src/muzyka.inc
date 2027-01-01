@@ -1,5 +1,5 @@
 ; ============================================================
-;  muzyka.inc - syntezator + sekwencer. 120 BPM, 88 taktow po 2 s
+;  muzyka.inc - syntezator + sekwencer. 120 BPM, 116 taktow po 2 s
 ;  Szyny: 0,1 muzyka L/P; 2,3 perkusja L/P; 4 wysylka na poglos;
 ;  5,6 echo L/P
 ; ============================================================
@@ -18,6 +18,7 @@ f_R=2048
 f_M=4096                     ; pokoj: tonacja durowa, flet
 f_Z=8192                     ; syrena
 f_Q=16384                    ; bicie serca
+f_G=32768                    ; przerywniki: melodia na flecie, oktawe nizej
 
 macro PLAY ins,dur,note,gain   ; edx-start juz w [stS], nuta w eax
 { mov eax,note
@@ -57,10 +58,8 @@ music_render:
   jz @f
   call crash
  @@:
-  test [flg],f_R
+  test [flg],f_R             ; narasta przez ten i nastepny takt
   jz @f
-  test ebx,1
-  jnz @f
   PLAY iRiser,RATE*4-2000,60,0.30
  @@:
   test [flg],f_D
@@ -212,6 +211,24 @@ music_render:
   mov [nt],eax
   PLAY iLead,9500,[nt],0.07
  .nl:
+  ; flet w przerywnikach: co druga nuta melodii
+  test [flg],f_G
+  jz .ng
+  test r12d,3
+  jnz .ng
+  mov eax,ebx
+  sub eax,6
+  and eax,7
+  shl eax,3
+  mov ecx,r12d
+  shr ecx,1
+  add eax,ecx
+  movzx eax,byte [leadP+rax]
+  test eax,eax
+  jz .ng
+  mov [nt],eax
+  PLAY iFlute,16000,[nt],0.20
+ .ng:
   ; syrena: dwa tony co cwiercnute
   test [flg],f_Z
   jz .nz
@@ -263,8 +280,8 @@ music_render:
   cmp ebx,SECS/2
   jb .bar
 
-  ; ostatnie "pstryk" wylaczanego kineskopu (174 s)
-  mov [stS],RATE*174
+  ; ostatnie "pstryk" wylaczanego kineskopu (230 s)
+  mov [stS],RATE*230
   F xmm0,0.8
   call kick
   PLAY iSnare,2500,55,0.25

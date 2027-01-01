@@ -1,7 +1,7 @@
 # TAKEOVER
 
 A demoscene demo about AI taking over the world, written entirely in x64 assembly (FASM).
-One 55 KB executable, 2 min 56 s, 11 scenes. [Wersja polska](README.pl.md)
+One 75 KB executable, 3 min 52 s, 11 scenes and 6 interludes. [Wersja polska](README.pl.md)
 
 ![Humanity Harness](img/harness.jpg)
 
@@ -28,21 +28,31 @@ The executables are unsigned, so Windows may show a warning. You can build them 
 |---|---|
 | 0:00 | Terminal |
 | 0:12 | Awakening |
-| 0:28 | Expansion |
-| 0:44 | Network takeover |
-| 1:00 | The new order |
-| 1:16 | Escape |
-| 1:32 | The face |
-| 1:48 | Power source |
-| 2:04 | Humanity Harness |
-| 2:28 | Greetings |
-| 2:44 | The end |
+| 0:28 | *Reason 1: morphing tunnel* |
+| 0:36 | Expansion |
+| 0:52 | *Reason 2: spiral of checkboxes* |
+| 1:00 | Network takeover |
+| 1:16 | The new order |
+| 1:32 | *Reason 3: chaos snaps into a lattice* |
+| 1:40 | Escape |
+| 1:56 | *Reason 4: particle morphs* |
+| 2:04 | The face |
+| 2:20 | Power source |
+| 2:36 | *Reason 5: organic tunnel* |
+| 2:44 | Humanity Harness |
+| 3:16 | *Reason 6: the off switch* |
+| 3:24 | Greetings |
+| 3:40 | The end |
+
+In the interludes the AI explains why it took control.
 
 | | |
 |---|---|
 | ![Expansion](img/globe.jpg) | ![The new order](img/city.jpg) |
 | ![Escape](img/escape.jpg) | ![The face](img/face.jpg) |
 | ![Power source](img/pods.jpg) | ![Greetings](img/greets.jpg) |
+| ![Accept all](img/accept.jpg) | ![Chaos into order](img/order.jpg) |
+| ![Discard](img/discard.jpg) | |
 
 ## Build
 
@@ -58,7 +68,7 @@ The same code can write an MP4 (1440p, 60 fps) frame by frame, without screen ca
     %FASM%\FASM.EXE -m 262144 -d FILM=1 -d LANG_EN=1 src\demo.asm film.exe
     film.exe
 
-It writes `takeover_v2.mp4` (about 700 MB) to the current folder. Drop `-d LANG_EN=1` for Polish.
+It writes `takeover_v2.mp4` (about 900 MB) to the current folder. Drop `-d LANG_EN=1` for Polish.
 
 ## Source
 
@@ -68,6 +78,7 @@ Code comments are in Polish.
 |---|---|
 | `src/demo.asm` | startup, window, audio, threads, bloom, post-processing |
 | `src/sceny.inc`, `src/sceny2.inc`, `src/uprzaz.inc` | scenes and their "shaders" |
+| `src/przerywniki.inc`, `src/dane3.inc` | interludes: tunnels, lattice, particle morphs |
 | `src/figury.inc` | human figures, noise |
 | `src/muzyka.inc` | synthesizer, sequencer, mix |
 | `src/rysuj.inc` | lines, glows, text, world map |
