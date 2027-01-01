@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>TAKEOVER: 83 KB x64 assembly demo</title>
+<meta name="description" content="A demoscene demo about AI taking over the world. 5 min 20 s of CPU-rendered graphics and synthesized music in one 83 KB executable.">
+<meta property="og:title" content="TAKEOVER">
+<meta property="og:description" content="AI takes over the world in 83 KB of x64 assembly.">
+<meta property="og:image" content="https://ptaq79.github.io/takeover-demo/img/singularity.jpg">
+<meta name="theme-color" content="#000000">
+<style>
+:root{--bg:#000;--ink:#dfe8ff;--dim:#8a9cc8;--blue:#2f7bff;--line:#14234d;--red:#ff1408;
+  --head:Bahnschrift,"DIN Alternate","Roboto Condensed","Arial Narrow",sans-serif;
+  --mono:Consolas,Menlo,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--head)}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 20px 0}
+a{color:var(--ink);text-underline-offset:4px;text-decoration-color:var(--blue)}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+
+#screen{position:relative;aspect-ratio:16/9;background:#000;scroll-margin-top:12px}
+#screen img,#screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+#play{position:absolute;inset:0;width:100%;height:100%}
+#play span.k{position:absolute;right:0;bottom:0;background:var(--red);color:#000;font-weight:700;padding:12px 22px}
+#play:hover span.k{background:#ff4a3f}
+
+.intro{display:grid;grid-template-columns:3fr 2fr;gap:24px 64px;padding:48px 0 72px;align-items:start}
+h1{font-size:clamp(44px,9vw,104px);line-height:.95;margin:0 0 20px;font-weight:700}
+h2{font-size:28px;line-height:1.2;margin:0 0 20px;font-weight:700}
+p{margin:0 0 16px;max-width:62ch}
+.dl a.exe{display:flex;justify-content:space-between;gap:16px;align-items:baseline;border:1px solid var(--blue);padding:14px 18px;margin-bottom:12px;text-decoration:none}
+.dl a.exe:hover{background:var(--blue);color:#000}
+.dl a.exe span:last-child{font-family:var(--mono);font-size:15px;white-space:nowrap}
+.note{color:var(--dim);font-size:15px}
+
+.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 20px;list-style:none;padding:0;margin:0 0 72px}
+.shots button{display:block;width:100%;text-align:left}
+.shots img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;outline:1px solid var(--line)}
+.shots button:hover img{outline:2px solid var(--blue)}
+.cap{display:flex;justify-content:space-between;gap:12px;padding-top:8px}
+.cap time{font-family:var(--mono);color:var(--dim)}
+
+.how{border-top:1px solid var(--line);padding:48px 0 40px}
+footer{border-top:1px solid var(--line);padding:24px 0 48px;color:var(--dim);font-size:15px}
+@media(max-width:800px){#screen{margin-bottom:52px}#play span.k{left:0;top:100%;bottom:auto}.intro{grid-template-columns:1fr;padding:32px 0 56px}.shots{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.shots{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<main>
+  <div id="screen">
+    <img src="img/singularity.jpg" width="960" height="540" alt="">
+    <button type="button" id="play"><span class="k">Play the film, 5:20</span></button>
+  </div>
+
+  <section class="intro">
+    <div>
+      <h1>TAKEOVER</h1>
+      <p>AI takes over the world, and explains step by step how you let it. Five minutes and twenty seconds of graphics and music from a single 83 KB program, written entirely in x64 assembly.</p>
+      <p class="note">Warning: the film and the demo contain flashing images.</p>
+    </div>
+    <div class="dl">
+      <h2>Run the real thing</h2>
+      <a class="exe" href="takeover_v2.exe" download><span>Download for Windows</span><span>exe, 83 KB</span></a>
+      <p class="note">Needs 64-bit Windows 10 or 11 and a CPU with AVX2. Runs fullscreen, Esc quits. The file is unsigned, so Windows may show a warning. You can also <a href="https://github.com/ptaQ79/takeover-demo">build it from source</a>.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Jump to a scene</h2>
+    <ul class="shots" id="shots"></ul>
+  </section>
+
+  <section class="how">
+    <h2>How it works</h2>
+    <p>The processor computes every pixel, using AVX2 and up to 16 threads. The graphics card only puts the finished frame on screen. The music is synthesized when the program starts, with no samples.</p>
+    <p><a href="https://github.com/ptaQ79/takeover-demo">Source code on GitHub</a>, MIT license.</p>
+  </section>
+</main>
+
+<footer>
+  <span>Idea and direction: <a href="https://www.youtube.com/@ptaQ79">ptaQ79</a>. Code, graphics and music: Claude (Anthropic).</span>
+</footer>
+</div>
+
+<script>
+var VIDEO = '1B-jz_XuMwU';
+var SHOTS = [
+  ['globe', 44, 'Expansion'],
+  ['accept', 60, 'Accept all'],
+  ['city', 92, 'The new order'],
+  ['order', 108, 'From chaos into the light'],
+  ['escape', 140, 'Escape'],
+  ['face', 172, 'The face'],
+  ['pods', 188, 'Power source'],
+  ['discard', 220, 'Humanity under control'],
+  ['singularity', 284, 'I am singularity']
+];
+
+function play(t) {
+  var s = document.getElementById('screen'), f = document.createElement('iframe');
+  f.src = 'https://www.youtube-nocookie.com/embed/' + VIDEO + '?autoplay=1&rel=0&start=' + t;
+  f.title = 'TAKEOVER';
+  f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  f.allowFullscreen = true;
+  f.referrerPolicy = 'strict-origin-when-cross-origin';
+  s.replaceChildren(f);
+  s.scrollIntoView();
+}
+
+document.getElementById('shots').innerHTML = SHOTS.map(function (x) {
+  var t = Math.floor(x[1] / 60) + ':' + String(x[1] % 60).padStart(2, '0');
+  return '<li><button type="button" data-t="' + x[1] + '"><img loading="lazy" width="960" height="540" alt="" src="img/' + x[0] +
+    '.jpg"><span class="cap"><span>' + x[2] + '</span><time>' + t + '</time></span></button></li>';
+}).join('');
+document.getElementById('play').onclick = function () { play(0); };
+document.getElementById('shots').onclick = function (e) {
+  var b = e.target.closest('button');
+  if (b) play(+b.dataset.t);
+};
+</script>
+</body>
+</html>

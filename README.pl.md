@@ -4,6 +4,8 @@
 
 Demo w assemblerze x64 (FASM) o tym, jak AI przejmuje władzę nad światem: 12 scen i 6 przerywników, 5 min 20 s, exe ok. 83 KB.
 
+**[Obejrzyj na YouTube](https://www.youtube.com/watch?v=1B-jz_XuMwU)**
+
 - `przejecie_v2.exe` – po polsku, `takeover_v2.exe` – po angielsku (po ok. 83 KB)
 - ESC kończy, `/w` uruchamia w oknie, `/test` zapisuje 160 klatek i `music.wav`
 
