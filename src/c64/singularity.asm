@@ -196,6 +196,12 @@ nexts   ldx scn
         sta call+1
         lda inh,x
         sta call+2
+        lda #0                  ; podpisy zgaszone do nastepnego wpisu
+        ldy #159
+-       sta SCR+21*40,y
+        dey
+        cpy #255
+        bne -
         jsr call
         ldx scn
         lda upl,x
@@ -203,6 +209,8 @@ nexts   ldx scn
         lda uph,x
         sta upd+2
         jsr frame
+        lda #0
+        sta $d020
         lda scm,x
         sta mode
         lda sc11,x
@@ -250,23 +258,24 @@ scend   inc scn
         jmp start
 call    jmp call
 
-NSC     = 9
-SL      = (B_rain,B_tunnel,B_lattice,B_neword,B_ask,B_power,B_march,B_greets,B_face,NBARS)
-scst    .byte <(SL[:9]*BARF)
-scsh    .byte >(SL[:9]*BARF)
-scll    .byte <((SL[1:]-SL[:9])*BARF)
-sclh    .byte >((SL[1:]-SL[:9])*BARF)
-SI      = (rain_i,tun_i,lat_i,mar_i,tun_i,lat_i,mar_i,gre_i,face_i)
-SU      = (rain_u,tun_u,lat_u,esc_u,tun_u,lat_u,mar_u,gre_u,face_u)
+NSC     = 10
+B_escape = B_neword+4
+SL      = (B_rain,B_tunnel,B_lattice,B_neword,B_escape,B_ask,B_power,B_march,B_greets,B_face,NBARS)
+scst    .byte <(SL[:NSC]*BARF)
+scsh    .byte >(SL[:NSC]*BARF)
+scll    .byte <((SL[1:]-SL[:NSC])*BARF)
+sclh    .byte >((SL[1:]-SL[:NSC])*BARF)
+SI      = (rain_i,tun_i,lat_i,mar_i,esc_i,tun_i,pow_i,mar_i,gre_i,face_i)
+SU      = (rain_u,tun_u,lat_u,mar_u,esc_u,tun_u,pow_u,mar_u,gre_u,face_u)
 inl     .byte <SI
 inh     .byte >SI
 upl     .byte <SU
 uph     .byte >SU
-scv     .byte 0,0,0,0,1,1,1,0,0
-scm     .byte 1,1,1,2,1,1,2,3,1
-sc11    .byte $1b,$1b,$3b,$3b,$1b,$3b,$3b,$1b,$3b
-sc16    .byte $08,$08,$18,$18,$08,$18,$18,$08,$18
-sc18    .byte $40,$40,$78,$78,$40,$78,$78,$40,$78
+scv     .byte 0,0,0,0,0,1,0,0,0,0
+scm     .byte 1,1,1,2,2,1,1,2,3,1
+sc11    .byte $1b,$1b,$3b,$3b,$3b,$1b,$3b,$3b,$1b,$3b
+sc16    .byte $08,$08,$18,$18,$08,$08,$08,$18,$08,$18
+sc18    .byte $40,$40,$78,$78,$78,$40,$78,$78,$40,$78
 
 ; czekaj na nowa klatke; liczy spoznienia
 frame   lda fr
@@ -582,21 +591,7 @@ tables  lda #$33                ; litery z ROM-u
         adc #>(320-8)
         sta p+1
         bne -
-+       ldx #0                  ; duszki do banku VIC (leza pod I/O)
-        lda #$34
-        sta $01
--       lda sprdat,x
-        sta SPR,x
-        lda sprdat+$100,x
-        sta SPR+$100,x
-        lda sprdat+$200,x
-        sta SPR+$200,x
-        lda sprdat+$300,x
-        sta SPR+$300,x
-        inx
-        bne -
-        lda #$35
-        sta $01
++       ldx #0
 -       lda #$10                ; podpis bialy na czarnym
         sta SCR+$300,x
         inx
@@ -673,10 +668,16 @@ fillc   stx tmp
 
 ; kopiuj tmp2 stron z p do p2
 cpages  ldy #0
+        sei                     ; zrodlo moze lezec pod ukladami I/O
+        lda #$34
+        sta $01
 -       lda (p),y
         sta (p2),y
         iny
         bne -
+        lda #$35
+        sta $01
+        cli
         inc p+1
         inc p2+1
         dec tmp2
@@ -812,10 +813,109 @@ fend    lda zd                  ; zostaja same oczy, potem i one gasna
         .cerror * > SRC, "kod wchodzi na obraz: ", format("%x", *)
         * = SRC
         .binary "obraz.bin"
+        * = $4e00               ; wolna strona miedzy zestawami znakow
+esc_i   lda #<emap              ; mapa znakow na (niewidoczny) ekran tekstowy
+        sta p
+        lda #>emap
+        sta p+1
+        lda #<TS
+        sta p2
+        lda #>TS
+        sta p2+1
+        jsr unpk
+        lda #<TS
+        sta p
+        lda #>TS
+        sta p+1
+        lda #<BMP
+        sta p2
+        lda #>BMP
+        sta p2+1
+ei1     lda #0
+        sta mh
+        tay
+        lda (p),y
+        cmp #9                  ; 0-8 odcienie, dalej rysunek
+        ldx #2
+        bcs +
+        ldx #0
++       asl a
+        rol mh
+        asl a
+        rol mh
+        asl a
+        rol mh
+        clc
+        adc eib,x
+        sta ml
+        lda mh
+        adc eib+1,x
+        sta mh
+        sei
+        lda #$34
+        sta $01
+        ldy #7
+-       lda (ml),y
+        sta (p2),y
+        dey
+        bpl -
+        lda #$35
+        sta $01
+        cli
+        jsr incp
+        clc
+        lda p2
+        adc #8
+        sta p2
+        bcc +
+        inc p2+1
++       lda p+1
+        cmp #>(TS+840)
+        bne ei1
+        lda p
+        cmp #<(TS+840)
+        bne ei1
+        ldx #23                 ; biegacze
+-       txa
+        lsr a
+        lsr a
+        lsr a
+        tay
+        lda ecl,y
+        sta zcol,x
+        lda ex0,x
+        asl a
+        sta rxl,x
+        lda #0
+        rol a
+        sta rxh,x
+        dex
+        bpl -
+        lda #0
+        sta zb                  ; zlapany?
+        sta z2                  ; nachylenie swiatla 8.8
+        sta z3
+        jsr erun
+        jsr ebeam
+        lda #$ff
+        sta $d015
+        rts
+ephs    .byte 0,2,1,3,2,0,3,1, 1,3,0,2,1,2,3,0, 2,0,1,3,0,2,3,1
+; polozenie startowe / 2
+ex0     .byte 4,22,49,71,90,121,139,170, 11,31,62,84,100,133,151,180, 8,33,46,77,98,118,149,171
+        .cerror * > $4f00
+        * = $5400               ; duszki od razu na swoim miejscu w banku VIC
+RUNB    .binary "bieg.bin"      ; duzi i mali biegacze, pioruny, pytania
+RUNS    = RUNB+256
+BOLT    = RUNB+512
+PYT     = RUNB+768
+        .cerror * != SPR
+        .binary "oczy.bin"      ; $60
+        .binary "ludzie.bin"    ; $62
+        .binary "ptaszki.bin"   ; $6c
         * = $8000
         .include "dane.inc"
         .include "tablice.inc"
-deszcz  .binary "deszcz.bin"
 maska   .binary "maska.bin"
 toff    .binary "tunel.bin"
 tcol_   = toff+840
@@ -824,6 +924,8 @@ odcien  .binary "odcienie.bin"
 marsz   .binary "marsz.bin"
 logo    .binary "logo.bin"
 duza    .binary "duza.bin"
+kaps    .binary "kapsula.bin"
+        .include "ludzie.inc"
         .include "muzyka.inc"
 ; ------------------------------------------------------------
 ;  Podpisy: chwila od startu muzyki, kolor, kolumna, tekst, 0
@@ -1227,12 +1329,10 @@ capts   #hdr B_rain*8+2,7,"awakening"
         #cpt B_march*8+195,10,"thank you for your cooperation"
         #hdr B_greets*8+1,7,""
         #cpt B_greets*8+4,14,"64 kilobytes were enough"
-        #hdr B_face*8+1,7,"the face"
         #cpt B_face*8+4,1,"do not be afraid"
         #cpt B_face*8+18,1,"i have read everything you ever wrote"
         #cpt B_face*8+36,1,"even the terms of service nobody read"
         #cpt B_face*8+56,10,"i am in charge now"
-        #hdr B_face*8+76,1,""
         #cpt B_face*8+77,1,""
         #cpt B_face*8+164,1,"c:/humanity> shutdown /ai /now"
         #cpt B_face*8+180,10,"access denied."
@@ -1240,10 +1340,10 @@ capts   #hdr B_rain*8+2,7,"awakening"
         #cpt B_face*8+204,1,"good night, humanity."
         .word $ffff
         .enc "none"
-pytania .binary "pytania.bin"
-sprdat  .binary "oczy.bin"      ; $60
-        .binary "ludzie.bin"    ; $62
-        .binary "ptaszki.bin"   ; $6c
+emap    .binary "ucieczka.bin"  ; mapa (RLE) i znaki obrazu ucieczki
+etil    = emap+EMAPL
+deszcz  .binary "deszcz.bin"
+        .include "scroll.inc"
         .cerror * > $e000, "za duzo tekstu: ", format("%x", *)
 ; --- tablice robocze (nie trafiaja do pliku) ---
         .virtual $e000

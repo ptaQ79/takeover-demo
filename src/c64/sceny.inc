@@ -122,8 +122,8 @@ rn      dex
 +       dex
         bne -
         rts
-; progi faz kraty: parzyste dla odmiany 0, nieparzyste dla 1
-LPH     = (4*BARF,0, 10*BARF,4*BARF, 12*BARF,6*BARF)
+; progi faz kraty
+LPH     = (4*BARF,10*BARF,12*BARF)
 lphl    .byte <LPH
 lphh    .byte >LPH
 rred    .byte 10,0,2,0,0,0,0,10
@@ -193,17 +193,6 @@ tun_i   ldx #71
         bne -
         ldy var
         jsr tpaint
-        sei                     ; znaki zapytania spod I/O
-        lda #$34
-        sta $01
-        ldx #0
--       lda pytania,x
-        sta DSPR,x
-        inx
-        bne -
-        lda #$35
-        sta $01
-        cli
         ldx #7
 -       txa
         asl a
@@ -415,7 +404,7 @@ trad    sta sg
         rts
 bits    .byte 1,2,4,8,16,32,64,128
 tdir    .byte $10,$f0
-tspr0   .byte $6c,(DSPR-$4000)/64
+tspr0   .byte $6c,(PYT-$4000)/64
 tscol   .byte 13,10,14,14
 ; kolory wedlug odleglosci: Y = 0 zielony, 1 fioletowy, 2 czerwony
 tpaint  tya
@@ -454,10 +443,7 @@ tcur    .fill 16
 lat_i   jsr clrtop
         jsr ltab
         lda #$2a                ; chaos jest czerwony
-        ldy var
-        beq +
-        lda #$28                ; druga krata: zar
-+       ldx #7
+        ldx #7
         jsr fillc
         lda #0
         ldx #39
@@ -503,16 +489,7 @@ lat_i   jsr clrtop
         bpl -
         sta z0                  ; kat a
         sta zd
-        ldx var
-        beq +
-        ldx #NP-1               ; od razu ulozona
--       sta xh,x
-        sta yh,x
-        dex
-        bpl -
-        lda #100
-        sta zd
-+
+        sta zb                  ; swiatlo jeszcze nie ruszylo
         lda #20
         sta z1                  ; kat b
         lda #150
@@ -529,7 +506,10 @@ lat_u   lda fr                  ; obraz co najmniej co 2 klatki
         rts
 +       lda fr
         sta z3
-        ldx var                 ; faza: 0 chaos, 1 porzadek, 2 ustawianie, 3 lot
+        jsr lglow
+        bcc +
+        rts
++       ldx #0                  ; faza: 0 chaos, 1 porzadek, 2 ustawianie, 3 lot
         lda #0
         sta z4
         ldy #3
@@ -539,7 +519,6 @@ lat_u   lda fr                  ; obraz co najmniej co 2 klatki
         sbc lphh,x
         bcc +
         inc z4
-        inx
         inx
         dey
         bne -
@@ -557,7 +536,7 @@ lat_u   lda fr                  ; obraz co najmniej co 2 klatki
         ldx #1
         jsr fillc
 lrot    lda z4
-        cmp #2                  ; w obu odmianach
+        cmp #2
         bcs +
         inc z0
         lda z4
@@ -1048,14 +1027,15 @@ mar_i   lda #<marsz             ; rozpakuj obraz
         sta p2
         lda #>BMP
         sta p2+1
-mrl     ldy #0
-        lda (p),y
-        cmp #127
-        beq mre
+        jsr unpk
+        jmp mre
+unpk
+mrl     jsr getp
+        beq mrx
         bcs mrep
         tax                     ; X+1 bajtow wprost
 -       jsr incp
-        lda (p),y
+        jsr getp
         jsr putp
         dex
         bpl -
@@ -1064,7 +1044,7 @@ mrl     ldy #0
 mrep    sbc #126
         tax
         jsr incp
-        lda (p),y
+        jsr getp
 -       jsr putp
         dex
         bne -
@@ -1090,10 +1070,25 @@ mre     lda #$92
         bne -
         lda #$88
         sta zmsb+2
+        lda #$c0                ; biegacze tez z tego korzystaja
+        sta zmsb
+        sta zmsb+1
         jsr mptr
         lda #$ff
         sta $d015
         rts
+getp    ldy #0                  ; dane moga lezec pod ukladami I/O
+        sei
+        lda #$34
+        sta $01
+        lda (p),y
+        pha
+        lda #$35
+        sta $01
+        cli
+        pla
+        cmp #127
+mrx     rts
 incp    inc p
         bne +
         inc p+1
@@ -1103,65 +1098,6 @@ putp    sta (p2),y
         bne +
         inc p2+1
 +       rts
-
-; nowy porzadek: uciekinier biegnie przed szeregiem na wolne miejsce
-esc_u   jsr mptr
-        lda #0
-        sta $d021
-        sec
-        lda now
-        sbc #<(4*BARF+24)
-        sta z4
-        lda now+1
-        sbc #>(4*BARF+24)
-        bcc escno               ; jeszcze go nie ma
-        bne escok
-        lda z4
-        cmp #216
-        bcs escst
-        lsr a                   ; x = 10 + t*5/4
-        lsr a
-        clc
-        adc z4
-        ldy #$08
-        bcc +
-        ldy #$88
-+       adc #9
-        bcc +
-        ldy #$88
-+       sta zx+23
-        sty zmsb+2
-        lda z4                  ; szybki krok
-        lsr a
-        lsr a
-        and #3
-        ora #$64
-        sta zptr+23
-        lda #3
-escp    sta zcol+23
-        lda #SPACEP
-        sta zptr+19
-        rts
-escno   lda #SPACEP
-        sta zptr+23
-        sta zptr+19
-        rts
-escst   lda #$88                ; oko go widzi
-        sta zmsb+2
-        lda #<NEAR3
-        sta zx+23
-        lda #$64
-        sta zptr+23
-        lda #10
-        bne escp
-escok   lda z4                  ; i juz ma uprzaz
-        cmp #60
-        lda now+1
-        sbc #2
-        bcc escst
-        lda #11
-        sta zcol+23
-        rts
 
 mar_u   lda z1                  ; blysk tla
         beq +
@@ -1400,7 +1336,13 @@ gre_u   sec                     ; 3 piksele na klatke
         cpx #39
         bne -
         ldy #0
+        sei
+        lda #$34
+        sta $01
         lda (z4),y
+        ldy #$35
+        sty $01
+        cli
         cmp #255
         bne +
         lda #0                  ; koniec tekstu: same spacje

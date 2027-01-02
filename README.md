@@ -34,8 +34,8 @@ The demo contains flashing images.
 
 ![I am singularity, C64 version](img/c64.png)
 
-A separate demo on the same theme, written in 6502 assembly: 5 min 20 s in one 21 KB file.
-Rain of code, tunnel, 3D lattice, multiplexed sprites, raster bars, SID music.
+A separate demo on the same theme, written in 6502 assembly: 5 min 20 s in one 23 KB file.
+Rain of code, tunnel, 3D lattice, running crowd, human batteries, multiplexed sprites, raster bars, SID music.
 
 Open `singularity64.prg` in an emulator such as [VICE](https://vice-emu.sourceforge.io),
 or put the `.d64` on a real machine and type `LOAD"*",8,1` and `RUN`. It needs a PAL C64.

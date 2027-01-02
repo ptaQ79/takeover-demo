@@ -247,7 +247,54 @@ open(f"{out}/ptaszki.bin", "wb").write(b"".join(check(k) for k in (.3, .5, .75, 
 def quest(k):
     f_ = ImageFont.truetype(font, round(200 * k))
     return spr1(lambda g, s: g.text((12 * s, 10.5 * s), "?", 255, f_, anchor="mm"))
-open(f"{out}/pytania.bin", "wb").write(b"".join(quest(k) for k in (.3, .5, .75, 1)))
+def runner(ph, k):
+    """Biegnacy w prawo; cztery fazy kroku."""
+    def d(g, s):
+        X = lambda x: (12 + (x - 12) * k) * s
+        Y = lambda y: (20.5 + (y - 20.5) * k) * s
+        def L(pts, w):
+            w *= k * s
+            g.line([(X(a), Y(b)) for a, b in pts], 255, max(1, round(w)), joint="curve")
+            for a, b in pts: g.ellipse((X(a) - w / 2, Y(b) - w / 2, X(a) + w / 2, Y(b) + w / 2), fill=255)
+        bob = (0, -.7, 0, -.7)[ph]
+        P = lambda *q: [(a, b + bob) for a, b in q]
+        g.ellipse((X(13.6), Y(.2 + bob), X(18), Y(4.8 + bob)), fill=255)
+        L(P((14.2, 6.6), (11.4, 12.4)), 3.4)
+        A1, A2 = P((14, 6.8), (17.6, 10), (20.6, 7.6)), P((13.6, 6.8), (9, 8.6), (6.6, 11.6))
+        L1, L2 = P((11.6, 12.6), (16.6, 14.4), (17, 19.4)), P((11.2, 12.6), (8.6, 16.4), (3, 17))
+        M1, M2 = P((11.4, 12.6), (11.2, 16.6), (9, 20.6)), P((11.6, 12.6), (16.6, 13.6), (14.4, 18))
+        B1, B2 = P((14, 6.8), (14.6, 10.6), (18.4, 9.6)), P((13.6, 6.8), (9.8, 9.4), (9.6, 12.6))
+        for q in ((L1, L2), (M1, M2), (L1, L2), (M1, M2))[ph]: L(q, 2.3)
+        for q in ((A1, A2), (B1, B2), (A1, A2), (B1, B2))[ph]: L(q, 1.7)
+    return spr1(d)
+def bolt(k):
+    r = random.Random(k)
+    def d(g, s):
+        pts = [(0, 10)] + [(x, 10 + r.uniform(-8, 8)) for x in (4, 8, 12, 16, 20)] + [(24, 10)]
+        g.line([(a * s, b * s) for a, b in pts], 255, round(1.5 * s), joint="curve")
+        a, b = pts[r.choice((2, 3, 4))]
+        q = [(a, b)]
+        for _ in range(2): a += r.uniform(1, 4); b += r.choice((-1, 1)) * r.uniform(2, 5); q.append((a, b))
+        g.line([(a * s, b * s) for a, b in q], 255, round(1.1 * s))
+    return spr1(d)
+open(f"{out}/bieg.bin", "wb").write(b"".join([runner(p, 1) for p in range(4)] + [runner(p, .62) for p in range(4)] +
+                                            [bolt(k) for k in (1, 2, 3, 4)] + [quest(k) for k in (.3, .5, .75, 1)]))
+
+# --- kapsula z czlowiekiem: 5x7 znakow, 1 = szklo albo kabel, 0 = sylwetka ---
+kz = 8; km = Image.new("L", (40 * kz, 56 * kz)); kg = ImageDraw.Draw(km)
+R_ = lambda x0, y0, x1, y1, r, v: kg.rounded_rectangle([x0 * kz, y0 * kz, x1 * kz - 1, y1 * kz - 1], r * kz, fill=v)
+R_(1, 1, 31, 47, 9, 255); R_(2, 2, 30, 46, 8, 0); R_(3, 3, 29, 45, 7, 255)
+def kl(pts, w, v=0):
+    kg.line([(a * kz, b * kz) for a, b in pts], v, round(w * kz), joint="curve")
+    for a, b in pts: kg.ellipse([(a - w / 2) * kz, (b - w / 2) * kz, (a + w / 2) * kz, (b + w / 2) * kz], fill=v)
+kl([(16, 3), (16, 9)], 1.2); kl([(5, 12), (13.5, 16)], 1); kl([(27, 12), (18.5, 16)], 1)    # kable w kark i ramiona
+kg.ellipse([13.2 * kz, 8 * kz, 18.8 * kz, 14.2 * kz], fill=0)
+kg.polygon([(a * kz, b * kz) for a, b in ((11.6, 15.4), (20.4, 15.4), (18.8, 26.5), (13.4, 26.5))], fill=0)
+kl([(12.2, 16.4), (9.6, 21.5), (10.6, 27)], 2.2); kl([(19.8, 16.4), (22.6, 21.5), (21.6, 27.2)], 2.2)
+kl([(14.6, 26.5), (12.6, 33), (14.2, 40.5)], 2.9); kl([(17.6, 26.5), (19.6, 32.5), (17.9, 38.6)], 2.9)
+ka = (np.asarray(km.resize((40, 56), Image.Resampling.BOX)) > 127).astype(int)
+ka[:, 35:37] = 1; ka[51:53, :] = 1; ka[8:10, 32:35] = 1; ka[8:10, 37:40] = 1
+open(f"{out}/kapsula.bin", "wb").write(bytes(sum(int(ka[r * 8 + y, c * 8 + i]) << (7 - i) for i in range(8)) for r in range(7) for c in range(5) for y in range(8)))
 
 # --- znaki deszczu: 63 losowe "litery" z kresek ---
 rg = random.Random(7)
@@ -317,19 +364,62 @@ for y in range(168):
         v = 0
         for p in mq2[y, c * 4:c * 4 + 4]: v = v << 2 | int(p)
         mb_[y // 8 * 320 + c * 8 + y % 8] = v
-# RLE: n<128 -> n+1 bajtow wprost, n>=128 -> n-126 powtorzen; 127 = koniec
-rl, i = bytearray(), 0
-while i < len(mb_):
-    n = 1
-    while i + n < len(mb_) and mb_[i + n] == mb_[i] and n < 129: n += 1
-    if n > 2:
-        rl += bytes((n + 126, mb_[i])); i += n; continue
-    k = i
-    while k < len(mb_) and k - i < 127 and not (k + 2 < len(mb_) and mb_[k] == mb_[k + 1] == mb_[k + 2]): k += 1
-    rl.append(k - i - 1); rl += mb_[i:k]; i = k
-rl.append(127)
+# RLE: n<127 -> n+1 bajtow wprost, n>=128 -> n-126 powtorzen; 127 = koniec
+def rle(mb_):
+  rl, i = bytearray(), 0
+  while i < len(mb_):
+      n = 1
+      while i + n < len(mb_) and mb_[i + n] == mb_[i] and n < 129: n += 1
+      if n > 2:
+          rl += bytes((n + 126, mb_[i])); i += n; continue
+      k = i
+      while k < len(mb_) and k - i < 127 and not (k + 2 < len(mb_) and mb_[k] == mb_[k + 1] == mb_[k + 2]): k += 1
+      rl.append(k - i - 1); rl += mb_[i:k]; i = k
+  rl.append(127)
+  return rl
+rl = rle(mb_)
 open(f"{out}/marsz.bin", "wb").write(rl)
-print("marsz RLE", len(rl))
+
+# --- ucieczka: ruiny na tle luny, trojnog; 320x168, jeden kolor na znak ---
+EL = [2, 2, 3, 3, 3, 4, 4, 5, 6, 7, 8, 3, 2, 2, 1, 1, 1, 1, 1, 1, 1]
+EB = [2, 2, 2, 2, 2, 2, 2, 8, 8, 8, 7, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9]
+EW = [10, 10, 10, 10, 10, 10, 10, 7, 7, 7, 1, 7, 7, 7, 7, 7, 7, 7, 1, 1, 1]
+es = Image.new("L", (1280, 672)); eg = ImageDraw.Draw(es)
+r = random.Random(11); x = 0
+while x < 40:
+    w, h = r.choice((2, 2, 3, 3, 4)), r.choice((3, 4, 4, 5, 6, 7))
+    if 21 <= x <= 30: h = min(h, 4)
+    X0, X1, Y0 = x * 32, min(40, x + w) * 32, (11 - h) * 32
+    eg.rectangle([X0, Y0, X1, 352], fill=255)
+    if r.random() < .6:                                          # sciete, zburzone dachy
+        eg.polygon([(X0, Y0), (X1, Y0), (X1 if r.random() < .5 else X0, Y0 - 32)], fill=255)
+    for _ in range(w * h // 3):
+        a, b = X0 + r.randrange(w) * 32 + 8, Y0 + r.randrange(h) * 32 + 8
+        eg.rectangle([a, b, a + 11, b + 11], fill=0)
+    x += w + (r.random() < .35)
+def el(pts, w): eg.line([(a * 4, b * 4) for a, b in pts], 255, w * 4, joint="curve"); [eg.ellipse([a * 4 - w * 2, b * 4 - w * 2, a * 4 + w * 2, b * 4 + w * 2], fill=255) for a, b in pts]
+el([(196, 20), (166, 52), (160, 104)], 5); el([(204, 20), (236, 54), (246, 104)], 5); el([(212, 18), (222, 60), (210, 88)], 3)
+eg.ellipse([176 * 4, 4 * 4, 224 * 4, 28 * 4], fill=255); el([(216, 8), (226, 0)], 2)
+eg.ellipse([193 * 4, 9 * 4, 206 * 4, 22 * 4], fill=0)
+eg.ellipse([196 * 4, 12 * 4, 203 * 4, 19 * 4], fill=128)
+ea = np.asarray(es.resize((320, 168), Image.Resampling.NEAREST)).astype(int)
+tl, ti, em_ = [], {}, bytearray()
+for l in range(9): ti[bytes(sum(128 >> x for x in range(8) if B[y % 4, x % 4] * 8 < l) for y in range(8))] = l
+for r in range(21):
+    for c in range(40):
+        o = bytearray()
+        for y in range(8):
+            v = 0
+            for x in range(8):
+                k = ea[r * 8 + y, c * 8 + x]
+                v = v << 1 | (1 if k == 128 else 0 if k else int(B[y % 4, x % 4] * 8 < EL[r]))
+            o.append(v)
+        if bytes(o) not in ti: ti[bytes(o)] = 9 + len(tl); tl.append(bytes(o))
+        em_.append(ti[bytes(o)])
+em_ = rle(em_)
+assert len(tl) < 247
+open(f"{out}/ucieczka.bin", "wb").write(em_ + b"".join(tl))
+print("ucieczka: znakow", len(tl), "mapa", len(em_))
 
 # --- pozdrowienia: logo 320x48 (litery sa dziurami) i duza czcionka 16x16 ---
 def big(txt_, size, w_, h_, base, sp=0):
@@ -386,11 +476,13 @@ with open(f"{out}/dane.inc", "w") as o:
         wn += [n for _, n in i[4]] + [st[-1] + i[5]]
     db("inswt", st); db("wtw", wt); db("wtn", wn)
 with open(f"{out}/tablice.inc", "w") as o:
+    o.write(f"EMAPL = {len(em_)}\n")
     def db(name, v):
         o.write(name + "\n"); v = list(v)
         for i in range(0, len(v), 16): o.write(" .byte " + ",".join(map(str, v[i:i + 16])) + "\n")
+    db("ecb", [v * 16 for v in EB]); db("ecw", [v * 16 for v in EW])
     db("sinus", [round(127 * math.sin(i * math.pi / 128)) & 255 for i in range(320)])
     db("persp", [255] * 24 + [min(255, round(64 * 128 / d)) for d in range(24, 256)])
     db("rtab", [min(200, round(3 * 62 ** (z / 127))) for z in range(128)])
-    db("scrtxt", [ABC.index(c) * 4 for c in SCROLL] + [255])
+with open(f"{out}/scroll.inc", "w") as o: db("scrtxt", [ABC.index(c) * 4 for c in SCROLL] + [255])
 print("takty", len(v1), START); print("bloki twarzy", len(fb), "napisu", len(tb), "wzorce", len(pats))
