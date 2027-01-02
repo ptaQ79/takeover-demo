@@ -41,7 +41,7 @@ while i < n:
     else: out += bytes((192 | m - 3, o - 1 & 255, o - 1 >> 8))
     i += m; lim.append((i, len(out)))
 out.append(0)
-base = 0x10000 - 16 - len(out)       # spakowane dane laduja na koncu pamieci
+base = 0x10000 - (len(out) + 255 & ~255)   # koniec pamieci; przenoszone sa cale strony, nie moga wyjsc za $ffff
 assert all(0x801 + a <= base + b for a, b in lim), "zapis dogania odczyt"
 here = os.path.dirname(os.path.abspath(__file__))
 tmp = sys.argv[2] + ".lz"; open(tmp, "wb").write(out)

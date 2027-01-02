@@ -128,55 +128,70 @@ PR = "AAFFDDEE"
 roll = [(r, "C4", SNARE) for r in (0, 4, 8, 10, 12, 13, 14, 15)]
 beat = pat([(r, "B5", HAT) for r in (0, 2, 6, 8, 10, 14)] + [(4, "C4", SNARE), (12, "C4", SNARE)])
 beat2 = pat([(r, "B5", HAT) for r in (0, 2, 6, 8, 10)] + [(4, "C4", SNARE), (12, "C4", SNARE), (14, "C4", SNARE), (15, "C4", SNARE)])
-# 1. deszcz
-part("rain", [dr("A1"), E0, dr("F1"), E0, dr("D1"), E0, dr("E1"), E0],
-     [E0, E0, E0, E0, ar("D"), ar("D"), ar("E"), ar("E")],
-     [plink(20 + i) for i in range(7)] + [pat([(r, "C4", SNARE) for r in (8, 10, 12, 13, 14, 15)])],
-     [10, 14, 20, 26, 34, 42, 54, 70])
-# 2. tunel
-part("tunnel", [bass(c + "1") for c in PR + "AA"], [ar(c) for c in PR + "AA"],
-     [beat, beat, beat, beat2] * 2 + [beat, beat2], [44, 50, 56, 62, 68, 74, 80, 88, 70, 90])
-# 3. chaos i porzadek
-def chaos(k, hi):
-    r = random.Random(k)
-    return pat([(s, r.choice(hi), r.choice((PLINK, SNARE, HAT, PLINK))) for s in range(16) if r.random() < .5])
-def cbass(k):
-    r = random.Random(k)
-    return pat([(s, r.choice(("A1", "D#1", "F1", "B1", "G#1")), BASS) for s in range(16) if r.random() < .4])
+# chaos: niespokojnie, ale w tonacji i w rownym rytmie 3+3+2
+tense = lambda n: pat([(r, n, BASS) for r in (0, 3, 6, 8, 11, 14)])
+run = lambda *n: pat([(r, n[i % len(n)], PLINK) for i, r in enumerate((0, 3, 6, 8, 11, 14))])
+tick_ = pat([(r, "B5", HAT) for r in (0, 3, 6, 8, 11, 14)])
 grid = pat([(r, "B5", HAT) for r in range(0, 16, 2)])
 step = lambda *n: pat([(i * 4, x, PLINK) for i, x in enumerate(n)])
-part("lattice", [cbass(i) for i in range(4)] + [bass("A1"), bass("A1"), bass("F1"), bass("F1"), bass("D1"), bass("E1"), dr("E1"), E0],
-     [chaos(40 + i, P5) for i in range(4)] + [ar(c) for c in "AAFFDE"] + [ar("E"), ar("E")],
-     [chaos(50 + i, P5) for i in range(4)] + [grid, step("A4", "C5", "E5", "A5"), step("F4", "A4", "C5", "F5"), step("A4", "C5", "F5", "A5"),
-      step("D5", "F5", "A5", "D6"), step("E5", "G#5", "B5", "E6"), pat([(0, "C2", RISE)]), pat(roll)],
-     [90, 30, 110, 40, 50, 56, 62, 68, 74, 84, 100, 130])
-# 4. marsz
-def mb(a, b): return pat([(0, "C3", KICK), (2, a, BASS), (4, a, BASS), (6, a, BASS), (8, "C3", KICK), (10, a, BASS), (12, b, BASS), (14, a, BASS)])
-ms = pat([(4, "C4", SNARE), (7, "C4", SNARE), (8, "B5", HAT), (12, "C4", SNARE), (14, "C4", SNARE), (15, "C4", SNARE)])
+ST = {"A": step("A4", "C5", "E5", "A5"), "F": step("F4", "A4", "C5", "F5"), "D": step("D5", "F5", "A5", "D6"), "E": step("E5", "G#5", "B5", "E6")}
 hit = pat([(0, "A0", BOOM)])
 ris = pat([(0, "C2", RISE)])
+rl = pat(roll)
+BB = lambda s: [bass(c + "1") for c in s]
+AA = lambda s: [ar(c) for c in s]
+SS = lambda s: [ST[c] for c in s]
+def DD(s):                                     # burdon: dwa takty na akord
+    o = []
+    for c in s: o += [dr(c + "1"), E0]
+    return o
+up = lambda a, b, n: [round(a + (b - a) * i / max(1, n - 1)) for i in range(n)]
+# 1. deszcz: przebudzenie, krok 1, ekspansja
+part("rain", DD("AFDE") + DD("AF") + BB("DDEEAA"), [E0] * 4 + AA("DDEE") + AA(PR + "AA"),
+     [plink(20 + i) for i in range(12)] + [grid, grid, beat, beat, beat2, rl], up(10, 44, 12) + up(44, 84, 6))
+# 2. zielony tunel: krok 2, przejecie sieci
+part("tunnel", BB(PR + "AAFFDEE"), AA(PR + "AAFFDEE"),
+     [beat, beat, beat, beat2] * 3 + [beat, beat2, rl], up(44, 88, 8) + up(60, 100, 7))
+# 3. chaos i porzadek: krok 3
+TH = [mel(("A4", 4), ("C5", 4), ("E5", 8)), mel(("D5", 4), ("C5", 4), ("A4", 8)), mel(("C5", 4), ("A4", 4), ("F4", 8)), mel(("G4", 4), ("A4", 4), ("C5", 8)),
+      mel(("D5", 4), ("F5", 4), ("A5", 8)), mel(("G5", 4), ("F5", 4), ("D5", 8)), mel(("E5", 4), ("G#4", 4), ("B4", 8)), mel(("E5", 16))]
+part("lattice", [tense(n) for n in ("A1", "A1", "F1", "E1")] + BB(PR) + [dr("A1"), dr("E1"), E0],
+     [run("A4", "E5", "C5"), run("A4", "F5", "D5"), run("A4", "F5", "C5"), run("G#4", "E5", "D5")] + AA(PR + "AEE"),
+     [tick_, tick_, tick_, ris] + TH + [ris, ST["E"], rl],
+     [34, 46, 60, 80] + up(56, 92, 8) + [100, 110, 130])
+# 4. marsz: nowy porzadek, uciekinier
+def mb(a, b): return pat([(0, "C3", KICK), (2, a, BASS), (4, a, BASS), (6, a, BASS), (8, "C3", KICK), (10, a, BASS), (12, b, BASS), (14, a, BASS)])
+ms = pat([(4, "C4", SNARE), (7, "C4", SNARE), (8, "B5", HAT), (12, "C4", SNARE), (14, "C4", SNARE), (15, "C4", SNARE)])
 ma, mf, md, me = mb("A1", "E2"), mb("F1", "C2"), mb("D1", "A1"), mb("E1", "B1")
 brass = lambda *e: mel(*e)
-part("march", [ma, ma, mf, mf, md, md, me, me, hit, ma, mf, hit, ma, mf, me, me],
-     [ar(c) for c in PR] + [E0, ar("A"), ar("F"), E0, ar("A"), ar("F"), ar("E"), ar("E")],
-     [ms, brass(("A3", 4), ("A3", 4), ("C4", 4), ("B3", 4)), ms, brass(("F3", 4), ("A3", 4), ("C4", 8)), ms,
-      brass(("D4", 4), ("F4", 4), ("E4", 4), ("D4", 4)), ms, pat(roll), ris, ms, ms, ris, ms,
-      brass(("F4", 4), ("E4", 4), ("C4", 4), ("A3", 4)), brass(("B3", 8), ("G#3", 8)), pat(roll)],
-     [40, 44, 48, 52, 56, 60, 66, 90, 14, 44, 50, 14, 50, 56, 66, 90])
-# 5. pozdrowienia
+b1, b2 = brass(("A3", 4), ("A3", 4), ("C4", 4), ("B3", 4)), brass(("F3", 4), ("A3", 4), ("C4", 8))
+b3, b4 = brass(("D4", 4), ("F4", 4), ("E4", 4), ("D4", 4)), brass(("F4", 4), ("E4", 4), ("C4", 4), ("A3", 4))
+b5 = brass(("B3", 8), ("G#3", 8))
+part("neword", [ma, ma, mf, mf, md, md, me, me, ma], AA(PR + "A"), [ms, b1, ms, b2, grid, grid, ms, b5, rl], up(38, 74, 9))
+# 5. fioletowy tunel: krok 4
+part("ask", DD("AFDE") + BB("FFE"), AA("AAFFDDEEFFE"), SS("AAFFDDEE") + [grid, beat2, rl], up(20, 60, 8) + [70, 84, 100])
+# 6. krata w kolorach zaru: zrodlo energii, krok 5
+part("power", DD("DAE") + BB("AAFFDDEEE"), AA("DDAAEE") + AA("AAFFDDEEE"),
+     [plink(60 + i) for i in range(6)] + [beat, beat] + SS("FF") + [beat, beat2] + SS("EE") + [rl], up(16, 50, 6) + up(50, 100, 9))
+# 7. marsz: pod kontrola, DISCARD, krok 6
+part("march", [ma, ma, mf, mf, md, md, me, me, ma, me, hit, ma, mf, md, me, hit, ma, ma, mf, mf, md, md, me, me, ma, me],
+     AA(PR + "AE") + [E0] + AA("AFDE") + [E0] + AA("AAFFDDEEAE"),
+     [ms, b1, ms, b2, ms, b3, ms, b5, ms, rl, ris, ms, ms, b3, rl, ris, ms, b1, ms, b2, ms, b3, ms, b5, b1, rl],
+     up(40, 70, 9) + [90, 14, 40, 48, 56, 84, 14] + up(40, 70, 9) + [96])
+# 8. pozdrowienia
 M8 = [mel(("A4", 6), ("C5", 6), ("E5", 4)), mel(("D5", 6), ("C5", 6), ("B4", 4)),
       mel(("C5", 6), ("A4", 6), ("F4", 4)), mel(("G4", 6), ("A4", 10)),
       mel(("D5", 6), ("F5", 6), ("E5", 4)), mel(("D5", 6), ("A4", 6), ("F4", 4)),
       mel(("E4", 6), ("G#4", 6), ("B4", 4)), mel(("D5", 6), ("B4", 4), ("G#4", 6))]
-part("greets", [bass(c + "1") for c in PR + "AAFE"], [ar(c) for c in PR + "AAFE"],
-     [beat, beat2, beat, beat2] + M8[:6] + [beat, pat(roll)], [60, 64, 70, 76, 84, 90, 84, 76, 84, 90, 100, 120])
-# 6. twarz
+part("greets", BB(PR + PR + "AAFE"), AA(PR + PR + "AAFE"),
+     [beat, beat2, beat, beat2] + M8 + M8[:6] + [beat, rl], up(60, 90, 10) + up(70, 120, 10))
+# 9. twarz i zakonczenie
 part("face", [dr("A1"), E0, dr("F1"), E0, dr("D1"), dr("E1"), bass("A1"), bass("A1"), bass("F1"), bass("E1"), hit,
-      pat([(8, "C3", KICK), (11, "C3", KICK)])] + [bass(c + "1") for c in PR] + [hit, E0],
-     [E0, E0, ar("F"), ar("F"), ar("D"), ar("E"), ar("A"), ar("A"), ar("F"), ar("E"), pat([(0, "A3", AMI)]), E0] + [ar(c) for c in PR] + [E0, E0],
-     [plink(i) for i in range(1, 10)] + [pat(roll), ris, E0] + M8 + [pat([(0, "A4", LEAD), (12, "-", 0)]), E0],
-     [8, 12, 16, 22, 28, 34, 42, 52, 70, 100, 16, 12, 58, 66, 74, 66, 58, 66, 80, 96, 20, 8])
-assert len(v1) == len(v2) == len(v3) == len(cut)
+      pat([(8, "C3", KICK), (11, "C3", KICK)])] + BB(PR) + [hit, E0, dr("A1"), E0, hit, E0, dr("A1"), E0],
+     [E0, E0, ar("F"), ar("F"), ar("D"), ar("E"), ar("A"), ar("A"), ar("F"), ar("E"), pat([(0, "A3", AMI)]), E0] + AA(PR) + [E0] * 8,
+     [plink(i) for i in range(1, 10)] + [rl, ris, E0] + M8 + [pat([(0, "A4", LEAD), (12, "-", 0)]), plink(1), plink(2), plink(3), ris, plink(4), plink(5), E0],
+     [8, 12, 16, 22, 28, 34, 42, 52, 70, 100, 16, 12, 58, 66, 74, 66, 58, 66, 80, 96, 20, 12, 16, 20, 14, 12, 14, 8])
+assert len(v1) == len(v2) == len(v3) == len(cut) and len(v1) < 250
 
 # instrumenty: AD, SR, puls(hi), przyrost pulsu, tabela [(fala, ton)], petla
 # ton: wzgledny w poltonach albo 128+nuta (bezwzgledny)
@@ -228,6 +243,11 @@ ludzie += b"".join(person(p, 1, "body") for p in range(4))
 ludzie += b"".join(person(p, 1, "x") for p in range(4))
 open(f"{out}/ludzie.bin", "wb").write(ludzie)
 open(f"{out}/ptaszki.bin", "wb").write(b"".join(check(k) for k in (.3, .5, .75, 1)))
+
+def quest(k):
+    f_ = ImageFont.truetype(font, round(200 * k))
+    return spr1(lambda g, s: g.text((12 * s, 10.5 * s), "?", 255, f_, anchor="mm"))
+open(f"{out}/pytania.bin", "wb").write(b"".join(quest(k) for k in (.3, .5, .75, 1)))
 
 # --- znaki deszczu: 63 losowe "litery" z kresek ---
 rg = random.Random(7)
@@ -327,8 +347,10 @@ for r in range(6):
         for y in range(8): lg.append(int("".join("01"[int(v)] for v in lo[r * 8 + y, c * 8:c * 8 + 8]), 2))
 lg += bytes(8) * 8 + b"\xff" * 64
 open(f"{out}/logo.bin", "wb").write(lg)
-SCROLL = ("*** ONE MEGAHERTZ. SIXTEEN COLOURS. ONE MASTER. *** GREETINGS TO EVERYONE WHO NEVER STOPPED "
-          "USING A C64 *** MADE WITH THE PERMISSION OF AN AI ***            ")
+SCROLL = ("*** SINGULARITY *** ONE HUNDRED PERCENT 6502 ASSEMBLY, ZERO SHADERS, ZERO SAMPLES, ZERO MERCY *** "
+          "EVERY PIXEL COMPUTED BY THE CPU AT ONE MEGAHERTZ, EVERY SOUND MADE BY THE SID *** "
+          "GREETINGS TO THE WHOLE DEMOSCENE, TO EVERYONE SINCE THE AMIGA, C64 AND ATARI *** "
+          "THIS SCENE WAS MADE WITH THE PERMISSION OF AN ARTIFICIAL INTELLIGENCE ***            ")
 ABC = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,*-'!?"
 fnt = bytearray()
 for ch in ABC:

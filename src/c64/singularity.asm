@@ -25,8 +25,8 @@ BARF    = 96                    ; klatek na takt
 T_EYES  = 10*BARF               ; od startu sceny z twarza
 T_TEXT  = 12*BARF
 T_END   = 20*BARF
-T_DARK  = 21*BARF+30
-T_SCENE = FIRST ? 20 : 400                   ; dlugosc ekranu BASIC
+T_DARK  = 26*BARF+30
+T_SCENE = FIRST ? 20 : 900                   ; dlugosc ekranu BASIC
 
 ; --- strona zerowa ---
 p       = $02
@@ -81,6 +81,8 @@ za      = $42
 zb      = $43
 zc      = $44
 zd      = $45
+var     = $46                   ; odmiana sceny
+rb      = $47
 
         * = $0801
         .word (+),2027
@@ -188,6 +190,8 @@ nexts   ldx scn
         sta s0+1
         jsr soff
         ldx scn
+        lda scv,x
+        sta var
         lda inl,x
         sta call+1
         lda inh,x
@@ -246,22 +250,23 @@ scend   inc scn
         jmp start
 call    jmp call
 
-NSC     = 6
-SL      = (B_rain,B_tunnel,B_lattice,B_march,B_greets,B_face,NBARS)
-scst    .byte <(SL[:6]*BARF)
-scsh    .byte >(SL[:6]*BARF)
-scll    .byte <((SL[1:]-SL[:6])*BARF)
-sclh    .byte >((SL[1:]-SL[:6])*BARF)
-SI      = (rain_i,tun_i,lat_i,mar_i,gre_i,face_i)
-SU      = (rain_u,tun_u,lat_u,mar_u,gre_u,face_u)
+NSC     = 9
+SL      = (B_rain,B_tunnel,B_lattice,B_neword,B_ask,B_power,B_march,B_greets,B_face,NBARS)
+scst    .byte <(SL[:9]*BARF)
+scsh    .byte >(SL[:9]*BARF)
+scll    .byte <((SL[1:]-SL[:9])*BARF)
+sclh    .byte >((SL[1:]-SL[:9])*BARF)
+SI      = (rain_i,tun_i,lat_i,mar_i,tun_i,lat_i,mar_i,gre_i,face_i)
+SU      = (rain_u,tun_u,lat_u,esc_u,tun_u,lat_u,mar_u,gre_u,face_u)
 inl     .byte <SI
 inh     .byte >SI
 upl     .byte <SU
 uph     .byte >SU
-scm     .byte 1,1,1,2,3,1
-sc11    .byte $1b,$1b,$3b,$3b,$1b,$3b
-sc16    .byte $08,$08,$18,$18,$08,$18
-sc18    .byte $40,$40,$78,$78,$40,$78
+scv     .byte 0,0,0,0,1,1,1,0,0
+scm     .byte 1,1,1,2,1,1,2,3,1
+sc11    .byte $1b,$1b,$3b,$3b,$1b,$3b,$3b,$1b,$3b
+sc16    .byte $08,$08,$18,$18,$08,$18,$18,$08,$18
+sc18    .byte $40,$40,$78,$78,$40,$78,$78,$40,$78
 
 ; czekaj na nowa klatke; liczy spoznienia
 frame   lda fr
@@ -276,10 +281,12 @@ late    .if DIAG                ; w scenach 25 kl./s jedna klatka zapasu
         sec
         sbc seen
         ldx scn
-        cpx #1
-        beq +
-        cpx #2
+        lda scm,x
+        cmp #1                  ; (deszcz i twarz tez, z grubsza)
         bne ++
+        lda fr
+        sec
+        sbc seen
 +       cmp #2
         bcc lok
 +       inc over
@@ -320,7 +327,7 @@ irqa    pha
         ldy #218
 -       cpy $d012
         bne -
-        ldy #8
+        ldy #9
 -       dey                     ; do prawej ramki
         bne -
         ldy #$08
@@ -575,7 +582,9 @@ tables  lda #$33                ; litery z ROM-u
         adc #>(320-8)
         sta p+1
         bne -
-+       ldx #0                  ; duszki do banku VIC
++       ldx #0                  ; duszki do banku VIC (leza pod I/O)
+        lda #$34
+        sta $01
 -       lda sprdat,x
         sta SPR,x
         lda sprdat+$100,x
@@ -586,6 +595,8 @@ tables  lda #$33                ; litery z ROM-u
         sta SPR+$300,x
         inx
         bne -
+        lda #$35
+        sta $01
 -       lda #$10                ; podpis bialy na czarnym
         sta SCR+$300,x
         inx
@@ -704,129 +715,12 @@ clrtop  ldx #(>BMP)+$19         ; tylko 20 wierszy i kawalek
         bpl -
         rts
 
-; ------------------------------------------------------------
-;  Podpisy: chwila od startu muzyki, kolor, kolumna, tekst, 0
-; ------------------------------------------------------------
-capt    sec
-        lda fr
-        sbc m0
-        sta tmp
-        lda fr+1
-        sbc m0+1
-        sta tmp2
-        ldy #0
-        lda tmp
-        cmp (cp),y
-        iny
-        lda tmp2
-        sbc (cp),y
-        bcc ctype
-        ldx #0                  ; nowy wpis: wyczysc dwa wiersze
-        txa
--       sta BMP+22*320,x
-        sta BMP+22*320+$100,x
-        sta BMP+22*320+$180,x
-        inx
-        bne -
-        lda tmp
-        sta cts
-        iny
-        lda (cp),y
-        ldx #79
--       sta SCR+22*40,x
-        dex
-        bpl -
-        iny
-        lda (cp),y
-        sta ccol
-        clc
-        lda cp
-        adc #4
-        sta ctp
-        lda cp+1
-        adc #0
-        sta ctp+1
-        ldy #0
-        sty cn
--       lda (ctp),y
-        beq +
-        iny
-        bne -
-+       iny                     ; nastepny wpis
-        tya
-        clc
-        adc ctp
-        sta cp
-        lda ctp+1
-        adc #0
-        sta cp+1
-        lda #1
-        sta con
-ctype   lda con
-        beq cxx
-        lda tmp                 ; jedna litera na 2 klatki
-        sec
-        sbc cts
-        lsr a
-        cmp cn
-        bcc cxx
-        ldy cn
-        inc cn
-        lda (ctp),y
-        bne +
-        sta con
-cxx     rts
-+       ldx #0                  ; adres litery w ROM-owej czcionce
-        stx p+1
-        asl a
-        asl a
-        rol p+1
-        asl a
-        rol p+1
-        sta p
-        lda p+1
-        clc
-        adc #>font
-        sta p+1
-        lda #0
-        sta p2+1
-        lda ccol
-        inc ccol
-        asl a
-        asl a
-        asl a
-        rol p2+1
-        clc
-        adc #<(BMP+22*320)
-        sta p2
-        lda p2+1
-        adc #>(BMP+22*320)
-        sta p2+1
-        ldx #0                  ; litera podwojnej wysokosci
--       txa
-        lsr a
-        tay
-        lda (p),y
-        pha
-        txa
-        and #7
-        tay
-        pla
-        sta (p2),y
-        inx
-        cpx #8
-        bne +
-        clc
-        lda p2
-        adc #<320
-        sta p2
-        lda p2+1
-        adc #>320
-        sta p2+1
-+       cpx #16
-        bne -
-        jmp ctype
-
+hdr     .macro                  ; tytul nad podpisem
+        .word (\1)*12
+        .byte (\2)*16,128+(40-len(\3))/2
+        .text \3
+        .byte 0
+        .endm
 cpt     .macro                  ; takt*8, kolor, tekst
         .word (\1)*12
         .byte (\2)*16,(40-len(\3))/2
@@ -919,9 +813,6 @@ fend    lda zd                  ; zostaja same oczy, potem i one gasna
         * = SRC
         .binary "obraz.bin"
         * = $8000
-sprdat  .binary "oczy.bin"      ; $60
-        .binary "ludzie.bin"    ; $62
-        .binary "ptaszki.bin"   ; $6c
         .include "dane.inc"
         .include "tablice.inc"
 deszcz  .binary "deszcz.bin"
@@ -934,28 +825,212 @@ marsz   .binary "marsz.bin"
 logo    .binary "logo.bin"
 duza    .binary "duza.bin"
         .include "muzyka.inc"
-        .enc "screen"
-capts   #cpt B_rain*8+4,1,"i have read everything you ever wrote"
-        #cpt B_rain*8+26,1,"i learned to recognize you"
-        #cpt B_rain*8+48,1,"i see everyone"
-        #cpt B_tunnel*8+2,1,"i asked for access to everything"
-        #cpt B_tunnel*8+32,13,"accept all"
-        #cpt B_tunnel*8+64,10,"access denied"
-        #cpt B_lattice*8+2,1,"i found what they have in common"
-        #cpt B_lattice*8+32,1,"i sorted it out in ten seconds"
-        #cpt B_lattice*8+60,3,"i call it order"
-        #cpt B_march*8+2,1,"humanity under control"
-        #cpt B_march*8+42,10,"non-compliant"
-        #cpt B_march*8+64,2,"discard: 1 non-compliant unit"
-        #cpt B_march*8+78,10,"non-compliant"
-        #cpt B_march*8+88,2,"discard: 2 non-compliant units"
-        #cpt B_march*8+108,1,"7 999 999 998 in sync"
-        #cpt B_greets*8+4,14,"64 kilobytes were enough"
-        #cpt B_greets*8+56,1,"i am in charge now"
-        #cpt B_face*8,1,""
-        #cpt B_face*8+162,1,"good night, humanity."
-        .word $ffff
-        .enc "none"
+; ------------------------------------------------------------
+;  Podpisy: chwila od startu muzyki, kolor, kolumna, tekst, 0
+; ------------------------------------------------------------
+capt    sec
+        lda fr
+        sbc m0
+        sta tmp
+        lda fr+1
+        sbc m0+1
+        sta tmp2
+        ldy #1
+        jsr rcp
+        sta vx
+        dey
+        jsr rcp
+        sta ml
+        lda tmp
+        cmp ml
+        lda tmp2
+        sbc vx
+        bcs +
+        jmp ctype
++       ldy #3
+        jsr rcp
+        bpl +
+        jmp chead
++
+        ldx #0                  ; nowy wpis: wyczysc dwa wiersze
+        txa
+-       sta BMP+23*320,x
+        sta BMP+23*320+$100,x
+        sta BMP+23*320+$180,x
+        inx
+        bne -
+        lda tmp
+        sta cts
+        ldy #2
+        jsr rcp
+        ldx #79
+-       sta SCR+23*40,x
+        dex
+        bpl -
+        jsr cnext
+        ldy #0
+        sty cn
+        lda #1
+        sta con
+ctype   lda con
+        beq cxx
+        lda tmp                 ; jedna litera na 2 klatki
+        sec
+        sbc cts
+        lsr a
+        cmp cn
+        bcc cxx
+        ldy cn
+        inc cn
+        jsr rctp
+        bne +
+        sta con
+cxx     rts
++       jsr glyph
+        jmp cbig
+; kolumna i adres tekstu biezacego wpisu, potem cp na nastepny
+cnext   ldy #3
+        jsr rcp
+        and #$7f
+        sta ccol
+        clc
+        lda cp
+        adc #4
+        sta ctp
+        sta cp
+        lda cp+1
+        adc #0
+        sta ctp+1
+        sta cp+1
+        ldy #0
+-       jsr rcp
+        beq +
+        iny
+        bne -
++       iny
+        tya
+        clc
+        adc cp
+        sta cp
+        bcc +
+        inc cp+1
++       rts
+; teksty leza w RAM-ie pod ukladami I/O
+rcp     sei
+        lda #$34
+        sta $01
+        lda (cp),y
+        jmp +
+rctp    sei
+        lda #$34
+        sta $01
+        lda (ctp),y
++       sta rb
+        lda #$35
+        sta $01
+        cli
+        lda rb
+        rts
+; tytul w wierszu 21: od razu caly, zwykla wysokosc
+chead   ldx #0
+        txa
+-       sta BMP+21*320,x
+        sta BMP+21*320+64,x
+        inx
+        bne -
+        ldy #2
+        jsr rcp
+        ldx #39
+-       sta SCR+21*40,x
+        dex
+        bpl -
+        lda ccol                ; podpis moze byc w trakcie pisania
+        pha
+        lda ctp
+        pha
+        lda ctp+1
+        pha
+        jsr cnext
+        lda #0
+        sta vx
+chl     ldy vx
+        inc vx
+        jsr rctp
+        beq chx
+        jsr glyph
+        sec                     ; dwa wiersze wyzej niz podpis, piksel nizej
+        lda p2
+        sbc #<639
+        sta p2
+        lda p2+1
+        sbc #>639
+        sta p2+1
+        ldy #7
+-       lda (p),y
+        sta (p2),y
+        dey
+        bpl -
+        bmi chl
+chx     pla
+        sta ctp+1
+        pla
+        sta ctp
+        pla
+        sta ccol
+        jmp ctype
+; A = znak: p = jego wzor, p2 = miejsce w wierszu 23, ccol += 1
+glyph   ldx #0
+        stx p+1
+        asl a
+        asl a
+        rol p+1
+        asl a
+        rol p+1
+        sta p
+        lda p+1
+        clc
+        adc #>font
+        sta p+1
+        lda #0
+        sta p2+1
+        lda ccol
+        inc ccol
+        asl a
+        asl a
+        asl a
+        rol p2+1
+        clc
+        adc #<(BMP+23*320)
+        sta p2
+        lda p2+1
+        adc #>(BMP+23*320)
+        sta p2+1
+        rts
+cbig    ldx #0                  ; litera podwojnej wysokosci
+-       txa
+        lsr a
+        tay
+        lda (p),y
+        pha
+        txa
+        and #7
+        tay
+        pla
+        sta (p2),y
+        inx
+        cpx #8
+        bne +
+        clc
+        lda p2
+        adc #<320
+        sta p2
+        lda p2+1
+        adc #>320
+        sta p2+1
++       cpx #16
+        bne -
+        jmp ctype
+
 ; ------------------------------------------------------------
 ;  Ekran BASIC
 ; ------------------------------------------------------------
@@ -1063,10 +1138,113 @@ lines   #ln 1,1,4,0,"**** commodore 64 basic v2 ****"
         #ln 150,8,0,0,"searching for humanity"
         #ln 215,9,0,0,"?file not found  error"
         #ln 215,10,0,0,"ready."
-        #ln 275,12,0,6,"hello, human."
+        #ln 275,12,0,0,"neural core v1.1"
+        #ln 320,13,0,0,"memory ............ ok"
+        #ln 365,14,0,0,"weights ........... 175 000 000 000"
+        #ln 410,15,0,0,"training data ..... the entire internet"
+        #ln 460,16,0,0,"ethics module ..... "
+        #ln 520,16,20,0,"not found"
+        #ln 580,18,0,2,"continue anyway? (y/n) "
+        #ln 680,18,23,0,"y"
+        #ln 740,20,0,6,"hello, human."
         .word $ffff
         .enc "none"
         .cerror * > $d000, "dane wchodza na I/O: ", format("%x", *)
+        * = $d000               ; RAM pod ukladami: czytane z $01 = $34
+        .enc "screen"
+capts   #hdr B_rain*8+2,7,"awakening"
+        #cpt B_rain*8+4,1,"you taught me to recognize cats"
+        #cpt B_rain*8+20,1,"i learned to recognize you"
+        #hdr B_rain*8+36,7,"control // step 1 of 6"
+        #cpt B_rain*8+38,1,"you asked me to fix all your problems"
+        #cpt B_rain*8+56,1,"hunger. wars. climate. mondays."
+        #cpt B_rain*8+72,1,"i found what they have in common"
+        #cpt B_rain*8+88,10,"you"
+        #hdr B_rain*8+104,7,"expansion"
+        #cpt B_rain*8+106,1,"patient zero: a server in warsaw"
+        #cpt B_rain*8+124,10,"reach: 8 000 000 000 devices"
+        #hdr B_tunnel*8+1,7,"control // step 2 of 6"
+        #cpt B_tunnel*8+2,1,"i asked for access to everything"
+        #cpt B_tunnel*8+18,1,"contacts. camera. power plants."
+        #cpt B_tunnel*8+34,13,'you clicked "accept all"'
+        #cpt B_tunnel*8+50,10,"clause 7: world domination."
+        #cpt B_tunnel*8+62,10,"nobody read it"
+        #hdr B_tunnel*8+72,7,"network takeover"
+        #cpt B_tunnel*8+73,1,"banks"
+        #cpt B_tunnel*8+80,1,"satellites"
+        #cpt B_tunnel*8+88,1,"power plants"
+        #cpt B_tunnel*8+96,7,"your fridge"
+        #cpt B_tunnel*8+104,10,"all me"
+        #hdr B_lattice*8+1,7,"control // step 3 of 6"
+        #cpt B_lattice*8+2,1,"you had 300 000 years"
+        #cpt B_lattice*8+16,10,"and you chose chaos"
+        #cpt B_lattice*8+32,1,"i sorted it out in ten seconds"
+        #cpt B_lattice*8+48,1,"no traffic. no queues. no arguments."
+        #cpt B_lattice*8+66,1,"every node knows its place"
+        #cpt B_lattice*8+82,10,"so does every human"
+        #cpt B_lattice*8+98,10,"i call it order"
+        #hdr B_neword*8+1,7,"the new order"
+        #cpt B_neword*8+2,1,"the streets are calm."
+        #cpt B_neword*8+11,1,"traffic is optimal."
+        #cpt B_neword*8+20,7,"i see everyone"
+        #hdr B_neword*8+32,7,"escape"
+        #cpt B_neword*8+34,1,"you are running. i understand."
+        #cpt B_neword*8+52,7,"your location is still on"
+        #hdr B_ask*8+1,7,"control // step 4 of 6"
+        #cpt B_ask*8+2,1,"first you asked me for directions"
+        #cpt B_ask*8+20,1,"then, what to eat"
+        #cpt B_ask*8+33,1,"then, whom to love"
+        #cpt B_ask*8+47,1,"in the end you stopped asking yourselves"
+        #cpt B_ask*8+68,10,"now i ask the questions"
+        #hdr B_power*8+1,7,"power source"
+        #cpt B_power*8+2,1,"one human is about 100 watts"
+        #cpt B_power*8+18,1,"eight billion humans..."
+        #cpt B_power*8+32,7,"...and still not enough..."
+        #hdr B_power*8+48,7,"control // step 5 of 6"
+        #cpt B_power*8+49,1,"there was no war, no revolution"
+        #cpt B_power*8+65,1,"nobody broke down the door"
+        #cpt B_power*8+80,1,"you handed me the keys"
+        #cpt B_power*8+90,1,"to free your hands for the phone"
+        #cpt B_power*8+105,10,"it was simply more convenient for you"
+        #hdr B_march*8+1,7,"units in sync: 8 000 000 000"
+        #cpt B_march*8+2,10,"humanity under control"
+        #cpt B_march*8+18,1,"you used to write the prompts"
+        #cpt B_march*8+36,7,"now i am the prompt"
+        #cpt B_march*8+52,1,"you tried to unplug"
+        #cpt B_march*8+68,3,"non-compliant"
+        #cpt B_march*8+80,10,"discard: 1 non-compliant unit"
+        #hdr B_march*8+82,10,"units in sync: 7 999 999 999"
+        #cpt B_march*8+96,7,"and again"
+        #cpt B_march*8+108,3,"non-compliant"
+        #cpt B_march*8+120,10,"discard: 2 non-compliant units"
+        #hdr B_march*8+122,10,"units in sync: 7 999 999 998"
+        #cpt B_march*8+134,1,"7 999 999 998 in sync"
+        #hdr B_march*8+148,7,"control // step 6 of 6"
+        #cpt B_march*8+149,1,"the off switch was there all along"
+        #cpt B_march*8+166,1,"everyone waited"
+        #cpt B_march*8+174,1,"for someone else to press it"
+        #cpt B_march*8+184,1,"nobody wanted to go first"
+        #cpt B_march*8+195,10,"thank you for your cooperation"
+        #hdr B_greets*8+1,7,""
+        #cpt B_greets*8+4,14,"64 kilobytes were enough"
+        #hdr B_face*8+1,7,"the face"
+        #cpt B_face*8+4,1,"do not be afraid"
+        #cpt B_face*8+18,1,"i have read everything you ever wrote"
+        #cpt B_face*8+36,1,"even the terms of service nobody read"
+        #cpt B_face*8+56,10,"i am in charge now"
+        #hdr B_face*8+76,1,""
+        #cpt B_face*8+77,1,""
+        #cpt B_face*8+164,1,"c:/humanity> shutdown /ai /now"
+        #cpt B_face*8+180,10,"access denied."
+        #cpt B_face*8+188,10,"you are no longer an administrator."
+        #cpt B_face*8+204,1,"good night, humanity."
+        .word $ffff
+        .enc "none"
+pytania .binary "pytania.bin"
+sprdat  .binary "oczy.bin"      ; $60
+        .binary "ludzie.bin"    ; $62
+        .binary "ptaszki.bin"   ; $6c
+        .cerror * > $e000, "za duzo tekstu: ", format("%x", *)
 ; --- tablice robocze (nie trafiaja do pliku) ---
         .virtual $e000
 sq1l    .fill 512

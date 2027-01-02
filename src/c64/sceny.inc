@@ -43,9 +43,9 @@ rcnt    = yl
 rain_u  lda #0                  ; od 3. taktu deszcz odslania oko
         sta z1
         lda now
-        cmp #$20
+        cmp #$f0
         lda now+1
-        sbc #1
+        sbc #0
         bcc +
         inc z1
 +       ldx #39
@@ -57,7 +57,9 @@ rl      dec rcnt,x
         lda rhy,x
         bmi rn
         cmp #34
-        bcs rre
+        bcc +
+        jmp rre
++
         cmp #21
         bcs +
         jsr rowp                ; glowa: nowy znak, biala
@@ -90,7 +92,18 @@ rl      dec rcnt,x
         lda p+1
         adc #>(maska-$d800)
         sta p2+1
+        lda now+1               ; od slowa "you" oko robi sie czerwone
+        cmp #4
         lda (p2),y
+        bcc +
+        beq +
+        and #7
+        tay
+        lda rred,y
+        pha
+        txa
+        tay
+        pla
 +       sta (p),y
 rn      dex
         bpl rl
@@ -109,8 +122,13 @@ rn      dex
 +       dex
         bne -
         rts
+; progi faz kraty: parzyste dla odmiany 0, nieparzyste dla 1
+LPH     = (4*BARF,0, 10*BARF,4*BARF, 12*BARF,6*BARF)
+lphl    .byte <LPH
+lphh    .byte >LPH
+rred    .byte 10,0,2,0,0,0,0,10
 rre     lda now+1               ; pod koniec nowe krople juz nie spadaja
-        cmp #2
+        cmp #6
         bcs +
         jsr rnew
         jmp rn
@@ -173,12 +191,19 @@ tun_i   ldx #71
         sta tex+$100,x
         inx
         bne -
-        #kopiuj tcol_,$d800,3
-        ldx #71
--       lda tcol_+$300,x
-        sta $db00,x
-        dex
-        bpl -
+        ldy var
+        jsr tpaint
+        sei                     ; znaki zapytania spod I/O
+        lda #$34
+        sta $01
+        ldx #0
+-       lda pytania,x
+        sta DSPR,x
+        inx
+        bne -
+        lda #$35
+        sta $01
+        cli
         ldx #7
 -       txa
         asl a
@@ -193,6 +218,7 @@ tun_i   ldx #71
         sta z2
         sta z3
         sta z4
+        sta zb
         rts
 tz      = xl
 tang    = xh
@@ -205,9 +231,10 @@ tun_u   lda z2                  ; co druga klatka: 25 obrazow na sekunde
         sta z2
         bne +
         jmp tspr
-+       lda z3                  ; ruch w glab
++       ldy var                 ; ruch w glab albo na zewnatrz
+        lda z3
         clc
-        adc #$10
+        adc tdir,y
         sta z3
         sta t1+1
         sta t2+1
@@ -255,29 +282,17 @@ trot    lda z4
         sta tex+$100,y
         dex
         bne trot
-        lda now+1               ; 8. takt sceny: wszystko czerwienieje
-        cmp #3
+        lda var                 ; "clause 7": wszystko czerwienieje
+        ora zb
         bne tsp
         lda now
-        and #$fe
-        cmp #0
-        bne tsp
-        ldx #0
--       ldy tcol_,x
-        lda tred,y
-        sta $d800,x
-        ldy tcol_+210,x
-        lda tred,y
-        sta $d800+210,x
-        ldy tcol_+420,x
-        lda tred,y
-        sta $d800+420,x
-        ldy tcol_+630,x
-        lda tred,y
-        sta $d800+630,x
-        inx
-        cpx #210
-        bne -
+        cmp #<600
+        lda now+1
+        sbc #>600
+        bcc tsp
+        inc zb
+        ldy #2
+        jsr tpaint
 tsp     lda #0
         sta z5
         ldx #7
@@ -294,7 +309,8 @@ tsl     lda tz,x
         lsr a
         lsr a
         clc
-        adc #$6c
+        ldy var
+        adc tspr0,y
         sta TS+$3f8,x
         ldy tz,x
         lda rtab,y
@@ -357,12 +373,12 @@ tsl     lda tz,x
         lda z5
         ora bits,x
         sta z5
-+       lda now+1
-        cmp #3
-        lda #13
-        bcc +
-        lda #10
-+       ldy tz,x
++       lda var
+        asl a
+        ora zb
+        tay
+        lda tscol,y
+        ldy tz,x
         cpy #80
         bcc +
         lda #1
@@ -398,13 +414,50 @@ trad    sta sg
         rol a
         rts
 bits    .byte 1,2,4,8,16,32,64,128
-tred    .byte 0,1,2,3,4,2,6,7,8,9,10,9,12,10
+tdir    .byte $10,$f0
+tspr0   .byte $6c,(DSPR-$4000)/64
+tscol   .byte 13,10,14,14
+; kolory wedlug odleglosci: Y = 0 zielony, 1 fioletowy, 2 czerwony
+tpaint  tya
+        asl a
+        asl a
+        tay
+        lda tpal,y
+        sta tcur
+        lda tpal+1,y
+        sta tcur+11
+        lda tpal+2,y
+        sta tcur+5
+        lda tpal+3,y
+        sta tcur+13
+        ldx #0
+-       ldy tcol_,x
+        lda tcur,y
+        sta $d800,x
+        ldy tcol_+210,x
+        lda tcur,y
+        sta $d800+210,x
+        ldy tcol_+420,x
+        lda tcur,y
+        sta $d800+420,x
+        ldy tcol_+630,x
+        lda tcur,y
+        sta $d800+630,x
+        inx
+        cpx #210
+        bne -
+        rts
+tpal    .byte 0,11,5,13, 0,6,4,14, 0,9,2,10
+tcur    .fill 16
 
 ; ---------- 3. chaos uklada sie w krate, wlatujemy w srodek ----------
 lat_i   jsr clrtop
         jsr ltab
         lda #$2a                ; chaos jest czerwony
-        ldx #7
+        ldy var
+        beq +
+        lda #$28                ; druga krata: zar
++       ldx #7
         jsr fillc
         lda #0
         ldx #39
@@ -450,6 +503,16 @@ lat_i   jsr clrtop
         bpl -
         sta z0                  ; kat a
         sta zd
+        ldx var
+        beq +
+        ldx #NP-1               ; od razu ulozona
+-       sta xh,x
+        sta yh,x
+        dex
+        bpl -
+        lda #100
+        sta zd
++
         lda #20
         sta z1                  ; kat b
         lda #150
@@ -466,25 +529,20 @@ lat_u   lda fr                  ; obraz co najmniej co 2 klatki
         rts
 +       lda fr
         sta z3
-        lda now                 ; faza: 0 chaos, 1 porzadek, 2 ustawianie, 3 lot
-        cmp #<(4*BARF)
-        lda now+1
-        sbc #>(4*BARF)
+        ldx var                 ; faza: 0 chaos, 1 porzadek, 2 ustawianie, 3 lot
         lda #0
-        rol a
         sta z4
-        lda now
-        cmp #<(8*BARF)
+        ldy #3
+-       lda now
+        cmp lphl,x
         lda now+1
-        sbc #>(8*BARF)
+        sbc lphh,x
         bcc +
         inc z4
-        lda now
-        cmp #<(10*BARF)
-        lda now+1
-        sbc #>(10*BARF)
-        bcc +
-        inc z4
+        inx
+        inx
+        dey
+        bne -
 +       lda z4
         beq lrot
         inc zd                  ; liczy obrazy od chwili porzadku
@@ -499,7 +557,7 @@ lat_u   lda fr                  ; obraz co najmniej co 2 klatki
         ldx #1
         jsr fillc
 lrot    lda z4
-        cmp #2
+        cmp #2                  ; w obu odmianach
         bcs +
         inc z0
         lda z4
@@ -1026,6 +1084,12 @@ mre     lda #$92
         sta z0                  ; ilu buntownikow juz bylo
         sta z1                  ; blysk
         sta z2                  ; rozsypywanie: ile krokow zostalo
+        tax                     ; po tunelu leza tu znaki zapytania
+-       sta DSPR,x
+        inx
+        bne -
+        lda #$88
+        sta zmsb+2
         jsr mptr
         lda #$ff
         sta $d015
@@ -1039,6 +1103,65 @@ putp    sta (p2),y
         bne +
         inc p2+1
 +       rts
+
+; nowy porzadek: uciekinier biegnie przed szeregiem na wolne miejsce
+esc_u   jsr mptr
+        lda #0
+        sta $d021
+        sec
+        lda now
+        sbc #<(4*BARF+24)
+        sta z4
+        lda now+1
+        sbc #>(4*BARF+24)
+        bcc escno               ; jeszcze go nie ma
+        bne escok
+        lda z4
+        cmp #216
+        bcs escst
+        lsr a                   ; x = 10 + t*5/4
+        lsr a
+        clc
+        adc z4
+        ldy #$08
+        bcc +
+        ldy #$88
++       adc #9
+        bcc +
+        ldy #$88
++       sta zx+23
+        sty zmsb+2
+        lda z4                  ; szybki krok
+        lsr a
+        lsr a
+        and #3
+        ora #$64
+        sta zptr+23
+        lda #3
+escp    sta zcol+23
+        lda #SPACEP
+        sta zptr+19
+        rts
+escno   lda #SPACEP
+        sta zptr+23
+        sta zptr+19
+        rts
+escst   lda #$88                ; oko go widzi
+        sta zmsb+2
+        lda #<NEAR3
+        sta zx+23
+        lda #$64
+        sta zptr+23
+        lda #10
+        bne escp
+escok   lda z4                  ; i juz ma uprzaz
+        cmp #60
+        lda now+1
+        sbc #2
+        bcc escst
+        lda #11
+        sta zcol+23
+        rts
 
 mar_u   lda z1                  ; blysk tla
         beq +
@@ -1059,19 +1182,19 @@ mar_u   lda z1                  ; blysk tla
         dey
         bne -
         sta z3                  ; now/32, 3 = takt
-        cmp #16
+        cmp #20
         bcc mnone
         ldx #1                  ; buntownik 1: srodkowy lewy
-        cmp #24
+        cmp #30
         bcc mreb
         beq mhit1
-        cmp #29
+        cmp #36
         bcc mnone
         ldx #2
-        cmp #33
+        cmp #45
         bcc mreb
         beq mhit2
-        cmp #42
+        cmp #52
         bcc mnone
         lda zc0+20+1            ; na ich miejsca wchodza nastepni
         sta zcol+20+1
@@ -1253,6 +1376,10 @@ gre_i   #kopiuj logo,CH1,8
         lda #0
         sta z2
         sta z3
+        lda #<scrtxt
+        sta z4
+        lda #>scrtxt
+        sta z5
         lda #7
         sta z1                  ; przesuniecie drobne
         sta z0
@@ -1272,13 +1399,16 @@ gre_u   sec                     ; 3 piksele na klatke
         inx
         cpx #39
         bne -
-        ldy z2
-        lda scrtxt,y
+        ldy #0
+        lda (z4),y
         cmp #255
         bne +
-        lda #0
-        dec z2
+        lda #0                  ; koniec tekstu: same spacje
         sta z3
+        sta z2
+        beq ++
++       ldx #1
+        stx z2
 +       clc
         adc z3
         sta TS+13*40+39
@@ -1288,7 +1418,11 @@ gre_u   sec                     ; 3 piksele na klatke
         eor #1
         sta z3
         bne +
-        inc z2
+        lda z2
+        beq +
+        inc z4
+        bne +
+        inc z5
 +       pla
 gs      sta z1
         sta z0                  ; 38 kolumn: bit 3 = 0
